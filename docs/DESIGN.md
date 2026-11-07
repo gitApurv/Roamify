@@ -121,6 +121,19 @@ Traditional travel documentation (lengthy blogs, scattered cloud photo folders, 
 -- Users (managed via Supabase Auth, referenced by UUID)
 -- auth.users(id)
 
+-- User Profiles (Application-level profile data)
+CREATE TABLE user_profiles (
+    id UUID PRIMARY KEY, -- Matches auth.users UUID (sub)
+    display_name VARCHAR(100),
+    bio TEXT,
+    home_country VARCHAR(100),
+    home_city VARCHAR(100),
+    preferred_unit VARCHAR(10) DEFAULT 'KM', -- 'KM' or 'MILES'
+    avatar_url TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
 -- Trips
 CREATE TABLE trips (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -163,7 +176,8 @@ CREATE TABLE memory_photos (
 
 ### Key Spring Boot Endpoints
 
-- `POST /api/auth/sync` - Sync/verify authenticated user profile from Supabase Auth token.
+- `GET /api/users/profile` - Get authenticated user's profile (auto-creates default profile if first visit).
+- `PUT /api/users/profile` - Update profile (display name, bio, home location, preferred unit).
 - `GET /api/trips` - List authenticated user's trips.
 - `POST /api/trips` - Create a new trip.
 - `GET /api/trips/{id}` - Get trip details with ordered memories and GeoJSON route line.

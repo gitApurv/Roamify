@@ -57,4 +57,13 @@ describe('Navbar Component', () => {
     fireEvent.click(button);
     expect(onNewTrip).toHaveBeenCalledTimes(1);
   });
+
+  it('triggers onRelive when clicking Relive Journey button', () => {
+    const onRelive = vi.fn();
+    render(<Navbar onRelive={onRelive} />);
+
+    const button = screen.getByRole('button', { name: /relive journey/i });
+    fireEvent.click(button);
+    expect(onRelive).toHaveBeenCalledTimes(1);
+  });
 });

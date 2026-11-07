@@ -19,6 +19,7 @@ vi.mock('maplibre-gl', () => {
     resize: vi.fn(),
     setCenter: vi.fn(),
     setZoom: vi.fn(),
+    flyTo: vi.fn(),
     isStyleLoaded: vi.fn(() => true),
     getSource: vi.fn(),
     addSource: vi.fn(),

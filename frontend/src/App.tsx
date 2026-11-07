@@ -3,6 +3,7 @@ import Navbar from './components/Layout/Navbar';
 import WorldMap from './components/Map/WorldMap';
 import FootprintHUD from './components/Layout/FootprintHUD';
 import CaptureMemoryModal, { MemoryFormData } from './components/Memory/CaptureMemoryModal';
+import RelivePlayer from './components/Relive/RelivePlayer';
 import apiClient from './services/apiClient';
 import { Coordinates, FootprintStats, Memory, Trip, UserProfile } from './types';
 import { Sparkles, MapPin, X, Calendar } from 'lucide-react';
@@ -19,6 +20,12 @@ export default function App() {
   const [lastPinnedCoords, setLastPinnedCoords] = useState<Coordinates | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalCoords, setModalCoords] = useState<Coordinates | null>(null);
+
+  // Relive Cinematic Playback State
+  const [isReliveActive, setIsReliveActive] = useState(false);
+  const [reliveIndex, setReliveIndex] = useState(0);
+  const [isRelivePlaying, setIsRelivePlaying] = useState(false);
+  const [reliveSpeedMultiplier, setReliveSpeedMultiplier] = useState(1);
 
   useEffect(() => {
     let isMounted = true;
@@ -78,6 +85,52 @@ export default function App() {
     return () => {
       isMounted = false;
     };
+  }, []);
+
+  // Filter trip stops sorted for Relive playback
+  const reliveStops = memories
+    .filter((m) => (selectedTripId ? m.tripId === selectedTripId : Boolean(m.tripId)))
+    .sort((a, b) => {
+      if (a.sequenceOrder !== b.sequenceOrder) {
+        return a.sequenceOrder - b.sequenceOrder;
+      }
+      return new Date(a.visitedAt).getTime() - new Date(b.visitedAt).getTime();
+    });
+
+  // Automated Relive Progression Loop
+  useEffect(() => {
+    if (!isReliveActive || !isRelivePlaying || reliveStops.length <= 1) return;
+
+    const stepDuration = 5500 / reliveSpeedMultiplier;
+    const timer = setTimeout(() => {
+      setReliveIndex((prev) => {
+        if (prev < reliveStops.length - 1) {
+          return prev + 1;
+        } else {
+          setIsRelivePlaying(false);
+          return prev;
+        }
+      });
+    }, stepDuration);
+
+    return () => clearTimeout(timer);
+  }, [isReliveActive, isRelivePlaying, reliveIndex, reliveStops.length, reliveSpeedMultiplier]);
+
+  const handleStartRelive = useCallback(() => {
+    setIsReliveActive(true);
+    setReliveIndex(0);
+    setIsRelivePlaying(reliveStops.length > 1);
+    setSelectedMemory(null);
+  }, [reliveStops.length]);
+
+  const handleCloseRelive = useCallback(() => {
+    setIsReliveActive(false);
+    setIsRelivePlaying(false);
+    setReliveIndex(0);
+  }, []);
+
+  const handleToggleRelivePlay = useCallback(() => {
+    setIsRelivePlaying((prev) => !prev);
   }, []);
 
   const handleSelectTrip = useCallback(async (tripId: string | null) => {
@@ -144,6 +197,7 @@ export default function App() {
         selectedTripId={selectedTripId}
         onSelectTrip={handleSelectTrip}
         onNewTrip={handleNewTrip}
+        onRelive={handleStartRelive}
         apiStatus={apiStatus}
         userProfile={userProfile}
       />
@@ -154,17 +208,22 @@ export default function App() {
           memories={memories}
           onSelectMemory={setSelectedMemory}
           onDoubleTap={handleDoubleTap}
+          reliveStop={isReliveActive ? reliveStops[reliveIndex] : null}
+          reliveNextStop={isReliveActive ? reliveStops[reliveIndex + 1] : null}
+          reliveSpeedMultiplier={reliveSpeedMultiplier}
         />
 
-        {/* Floating Footprint HUD (Top Left Overlay) */}
-        <div className="pointer-events-none absolute left-4 top-4 z-10">
-          <div className="pointer-events-auto">
-            <FootprintHUD stats={stats} loading={loadingStats} />
+        {/* Floating Footprint HUD (Top Left Overlay, hidden in Relive Mode) */}
+        {!isReliveActive && (
+          <div className="pointer-events-none absolute left-4 top-4 z-10">
+            <div className="pointer-events-auto">
+              <FootprintHUD stats={stats} loading={loadingStats} />
+            </div>
           </div>
-        </div>
+        )}
 
-        {/* Selected Memory Inspection Card (Top Right Overlay) */}
-        {selectedMemory && (
+        {/* Selected Memory Inspection Card (Top Right Overlay, hidden in Relive Mode) */}
+        {!isReliveActive && selectedMemory && (
           <div className="pointer-events-none absolute right-4 top-4 z-20 w-80 max-w-[calc(100vw-2rem)] animate-in fade-in slide-in-from-top-4">
             <div className="pointer-events-auto overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-900/95 shadow-2xl backdrop-blur-xl">
               {selectedMemory.photos.length > 0 ? (
@@ -222,24 +281,40 @@ export default function App() {
           </div>
         )}
 
-        {/* Double-tap instruction pill / pin notification (Bottom Center Overlay) */}
-        <div className="pointer-events-none absolute bottom-6 left-1/2 z-10 -translate-x-1/2">
-          <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-slate-700/80 bg-slate-900/90 px-4 py-2 text-xs font-medium text-slate-200 shadow-xl backdrop-blur-md">
-            {lastPinnedCoords ? (
-              <>
-                <MapPin className="h-3.5 w-3.5 text-emerald-400" />
-                <span>
-                  Pinned at ({lastPinnedCoords.latitude}, {lastPinnedCoords.longitude})
-                </span>
-              </>
-            ) : (
-              <>
-                <Sparkles className="h-3.5 w-3.5 text-sky-400" />
-                <span>Double-click anywhere on the map to drop a memory pin</span>
-              </>
-            )}
+        {/* Double-tap instruction pill / pin notification (Bottom Center Overlay, hidden in Relive Mode) */}
+        {!isReliveActive && (
+          <div className="pointer-events-none absolute bottom-6 left-1/2 z-10 -translate-x-1/2">
+            <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-slate-700/80 bg-slate-900/90 px-4 py-2 text-xs font-medium text-slate-200 shadow-xl backdrop-blur-md">
+              {lastPinnedCoords ? (
+                <>
+                  <MapPin className="h-3.5 w-3.5 text-emerald-400" />
+                  <span>
+                    Pinned at ({lastPinnedCoords.latitude}, {lastPinnedCoords.longitude})
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-3.5 w-3.5 text-sky-400" />
+                  <span>Double-click anywhere on the map to drop a memory pin</span>
+                </>
+              )}
+            </div>
           </div>
-        </div>
+        )}
+
+        {/* Relive Cinematic Player Overlay */}
+        {isReliveActive && (
+          <RelivePlayer
+            stops={reliveStops}
+            currentIndex={reliveIndex}
+            onStopChange={setReliveIndex}
+            isPlaying={isRelivePlaying}
+            onTogglePlay={handleToggleRelivePlay}
+            onClose={handleCloseRelive}
+            speedMultiplier={reliveSpeedMultiplier}
+            onSpeedChange={setReliveSpeedMultiplier}
+          />
+        )}
 
         {/* Capture Memory Modal */}
         {modalCoords && (

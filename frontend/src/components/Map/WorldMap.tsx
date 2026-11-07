@@ -12,6 +12,28 @@ export interface WorldMapProps {
   className?: string;
   initialCenter?: [number, number]; // [longitude, latitude]
   initialZoom?: number;
+  reliveStop?: Memory | null;
+  reliveNextStop?: Memory | null;
+  reliveSpeedMultiplier?: number;
+}
+
+export function calculateBearing(
+  startLat: number,
+  startLng: number,
+  endLat: number,
+  endLng: number
+): number {
+  const startLatRad = (startLat * Math.PI) / 180;
+  const startLngRad = (startLng * Math.PI) / 180;
+  const endLatRad = (endLat * Math.PI) / 180;
+  const endLngRad = (endLng * Math.PI) / 180;
+  const dLng = endLngRad - startLngRad;
+  const y = Math.sin(dLng) * Math.cos(endLatRad);
+  const x =
+    Math.cos(startLatRad) * Math.sin(endLatRad) -
+    Math.sin(startLatRad) * Math.cos(endLatRad) * Math.cos(dLng);
+  const bearing = (Math.atan2(y, x) * 180) / Math.PI;
+  return (bearing + 360) % 360;
 }
 
 export const CARTO_VOYAGER_STYLE = 'https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json';
@@ -26,6 +48,9 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   className = '',
   initialCenter = DEFAULT_CENTER,
   initialZoom = DEFAULT_ZOOM,
+  reliveStop,
+  reliveNextStop,
+  reliveSpeedMultiplier = 1,
 }) => {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<maplibregl.Map | null>(null);
@@ -174,6 +199,33 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       cleanupMarkers();
     };
   }, [mapReady, memories]);
+
+  // Relive Mode Cinematic Camera Animation
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map || !reliveStop) return;
+
+    let bearing = 0;
+    if (reliveNextStop) {
+      bearing = calculateBearing(
+        reliveStop.latitude,
+        reliveStop.longitude,
+        reliveNextStop.latitude,
+        reliveNextStop.longitude
+      );
+    }
+
+    const duration = 2500 / (reliveSpeedMultiplier || 1);
+
+    map.flyTo({
+      center: [reliveStop.longitude, reliveStop.latitude],
+      zoom: 14,
+      pitch: 45,
+      bearing: Math.round(bearing),
+      duration,
+      essential: true,
+    });
+  }, [reliveStop, reliveNextStop, reliveSpeedMultiplier]);
 
   return (
     <div

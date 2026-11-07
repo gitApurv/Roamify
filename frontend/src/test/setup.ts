@@ -12,7 +12,15 @@ if (typeof window !== 'undefined' && !window.ResizeObserver) {
   globalThis.ResizeObserver = MockResizeObserver;
 }
 
-// Polyfill HTMLDialogElement showModal and close for jsdom test environment
+// Polyfill URL.createObjectURL and revokeObjectURL for jsdom test environment
+if (typeof window !== 'undefined' && window.URL) {
+  if (!window.URL.createObjectURL) {
+    window.URL.createObjectURL = () => 'blob:mock-url';
+  }
+  if (!window.URL.revokeObjectURL) {
+    window.URL.revokeObjectURL = () => {};
+  }
+}
 if (typeof HTMLDialogElement !== 'undefined') {
   if (!HTMLDialogElement.prototype.showModal) {
     HTMLDialogElement.prototype.showModal = function () {

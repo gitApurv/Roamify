@@ -1,5 +1,5 @@
 import React from 'react';
-import { Compass, Plus, MapPin, User, ChevronDown } from 'lucide-react';
+import { Compass, Plus, MapPin, User, ChevronDown, Play } from 'lucide-react';
 import { Trip, UserProfile } from '../../types';
 
 export interface NavbarProps {
@@ -7,6 +7,7 @@ export interface NavbarProps {
   selectedTripId?: string | null;
   onSelectTrip?: (tripId: string | null) => void;
   onNewTrip?: () => void;
+  onRelive?: () => void;
   apiStatus?: 'Connected' | 'Offline' | 'Checking';
   userProfile?: UserProfile | null;
 }
@@ -16,6 +17,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   selectedTripId = null,
   onSelectTrip,
   onNewTrip,
+  onRelive,
   apiStatus = 'Checking',
   userProfile = null,
 }) => {
@@ -78,6 +80,18 @@ export const Navbar: React.FC<NavbarProps> = ({
           <span className="hidden sm:inline">API:</span>
           <span>{apiStatus}</span>
         </div>
+
+        {/* Relive Journey Button */}
+        {onRelive && (
+          <button
+            onClick={onRelive}
+            aria-label="Relive Journey"
+            className="flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-gradient-to-r from-sky-500/20 to-indigo-500/20 px-3 py-1.5 text-xs font-semibold text-sky-300 shadow-sm transition hover:border-sky-400 hover:text-white active:scale-95"
+          >
+            <Play className="h-3.5 w-3.5 fill-current" />
+            <span className="hidden sm:inline">Relive Journey</span>
+          </button>
+        )}
 
         {/* New Trip Button */}
         <button

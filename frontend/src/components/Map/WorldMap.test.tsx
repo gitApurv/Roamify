@@ -27,6 +27,7 @@ vi.mock('maplibre-gl', () => {
     resize: vi.fn(),
     setCenter: vi.fn(),
     setZoom: vi.fn(),
+    flyTo: vi.fn(),
     isStyleLoaded: vi.fn(() => true),
     getSource: vi.fn((id: string) => mockSources[id]),
     addSource: vi.fn((id: string, source: any) => {
@@ -166,5 +167,50 @@ describe('WorldMap Component', () => {
     // Route GeoJSON source should be added
     expect(mockSources['trip-route-source']).toBeDefined();
     expect(mockSources['trip-route-source'].data.features).toHaveLength(1);
+  });
+
+  it('animates camera with flyTo when reliveStop changes', () => {
+    const stop1 = {
+      id: 'mem-1',
+      userId: 'user-1',
+      title: 'Stop 1',
+      latitude: 40.7128,
+      longitude: -74.006,
+      visitedAt: '2025-01-01T00:00:00Z',
+      sequenceOrder: 0,
+      photos: [],
+      createdAt: '2025-01-01T00:00:00Z',
+      updatedAt: '2025-01-01T00:00:00Z',
+    };
+
+    const stop2 = {
+      id: 'mem-2',
+      userId: 'user-1',
+      title: 'Stop 2',
+      latitude: 51.5074,
+      longitude: -0.1278,
+      visitedAt: '2025-01-03T00:00:00Z',
+      sequenceOrder: 1,
+      photos: [],
+      createdAt: '2025-01-03T00:00:00Z',
+      updatedAt: '2025-01-03T00:00:00Z',
+    };
+
+    render(
+      <WorldMap
+        reliveStop={stop1}
+        reliveNextStop={stop2}
+        reliveSpeedMultiplier={1.5}
+      />
+    );
+
+    const mapInstance = (maplibregl.Map as any).mock.results[0].value;
+    expect(mapInstance.flyTo).toHaveBeenCalledWith(
+      expect.objectContaining({
+        center: [-74.006, 40.7128],
+        zoom: 14,
+        pitch: 45,
+      })
+    );
   });
 });

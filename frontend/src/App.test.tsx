@@ -77,4 +77,82 @@ describe('App Component', () => {
       expect(screen.getByTestId('hud-distance')).toHaveTextContent('1,200 km');
     });
   });
+
+  it('triggers Relive Journey cinematic playback and steps through trip stops', async () => {
+    vi.spyOn(apiClient, 'getHealth').mockResolvedValue({ status: 'UP' });
+    vi.spyOn(apiClient, 'getTrips').mockResolvedValue([
+      {
+        id: 'trip-italy',
+        userId: 'user-1',
+        name: 'Italian Adventure',
+        startDate: '2026-05-01',
+        isPublic: true,
+        memoriesCount: 2,
+        createdAt: '2026-05-01T00:00:00Z',
+        updatedAt: '2026-05-01T00:00:00Z',
+      },
+    ]);
+    vi.spyOn(apiClient, 'getMemories').mockResolvedValue([
+      {
+        id: 'mem-1',
+        userId: 'user-1',
+        tripId: 'trip-italy',
+        title: 'Florence Duomo',
+        story: 'Climbed the dome at sunset.',
+        latitude: 43.7696,
+        longitude: 11.2558,
+        locationName: 'Florence, Italy',
+        visitedAt: '2026-05-02T16:00:00Z',
+        sequenceOrder: 0,
+        transportMode: 'TRAIN',
+        photos: [],
+        createdAt: '2026-05-02T16:00:00Z',
+        updatedAt: '2026-05-02T16:00:00Z',
+      },
+      {
+        id: 'mem-2',
+        userId: 'user-1',
+        tripId: 'trip-italy',
+        title: 'Venice Canals',
+        story: 'Gondola ride through silent waterways.',
+        latitude: 45.4408,
+        longitude: 12.3155,
+        locationName: 'Venice, Italy',
+        visitedAt: '2026-05-04T10:00:00Z',
+        sequenceOrder: 1,
+        transportMode: 'BOAT',
+        photos: [],
+        createdAt: '2026-05-04T10:00:00Z',
+        updatedAt: '2026-05-04T10:00:00Z',
+      },
+    ]);
+
+    const { fireEvent } = await import('@testing-library/react');
+    render(<App />);
+
+    // Click Relive Journey button in Navbar
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /relive journey/i })).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /relive journey/i }));
+
+    // Should display StoryCard for Stop 1 (Florence Duomo)
+    expect(screen.getByText('Florence Duomo')).toBeInTheDocument();
+    expect(screen.getByText(/climbed the dome at sunset/i)).toBeInTheDocument();
+
+    // Click next stop in RelivePlayer
+    const nextBtn = screen.getByRole('button', { name: /next stop/i });
+    fireEvent.click(nextBtn);
+
+    // Should now display StoryCard for Stop 2 (Venice Canals)
+    expect(screen.getByText('Venice Canals')).toBeInTheDocument();
+    expect(screen.getByText(/gondola ride through silent waterways/i)).toBeInTheDocument();
+
+    // Click exit relive button
+    fireEvent.click(screen.getByRole('button', { name: /exit relive/i }));
+
+    // Relive mode should close
+    expect(screen.queryByText(/gondola ride through silent waterways/i)).not.toBeInTheDocument();
+  });
 });

@@ -4,23 +4,39 @@ import App from './App';
 import apiClient from './services/apiClient';
 
 vi.mock('maplibre-gl', () => {
+  const mockMarkerInstance = {
+    setLngLat: vi.fn().mockReturnThis(),
+    addTo: vi.fn().mockReturnThis(),
+    remove: vi.fn(),
+  };
+
   const mockMapInstance = {
     on: vi.fn(),
+    once: vi.fn(),
     off: vi.fn(),
     remove: vi.fn(),
     addControl: vi.fn(),
     resize: vi.fn(),
     setCenter: vi.fn(),
     setZoom: vi.fn(),
+    isStyleLoaded: vi.fn(() => true),
+    getSource: vi.fn(),
+    addSource: vi.fn(),
+    getLayer: vi.fn(),
+    addLayer: vi.fn(),
+    removeLayer: vi.fn(),
+    removeSource: vi.fn(),
   };
 
   return {
     default: {
       Map: vi.fn(() => mockMapInstance),
       NavigationControl: vi.fn(),
+      Marker: vi.fn(() => mockMarkerInstance),
     },
     Map: vi.fn(() => mockMapInstance),
     NavigationControl: vi.fn(),
+    Marker: vi.fn(() => mockMarkerInstance),
   };
 });
 

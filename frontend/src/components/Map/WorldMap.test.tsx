@@ -4,10 +4,21 @@ import { WorldMap } from './WorldMap';
 import maplibregl from 'maplibre-gl';
 
 let mockEventHandlers: Record<string, (e: any) => void> = {};
+let mockSources: Record<string, any> = {};
+let mockLayers: Record<string, any> = {};
 
 vi.mock('maplibre-gl', () => {
+  const mockMarkerInstance = {
+    setLngLat: vi.fn().mockReturnThis(),
+    addTo: vi.fn().mockReturnThis(),
+    remove: vi.fn(),
+  };
+
   const mockMapInstance = {
     on: vi.fn((event: string, handler: (e: any) => void) => {
+      mockEventHandlers[event] = handler;
+    }),
+    once: vi.fn((event: string, handler: (e: any) => void) => {
       mockEventHandlers[event] = handler;
     }),
     off: vi.fn(),
@@ -16,21 +27,45 @@ vi.mock('maplibre-gl', () => {
     resize: vi.fn(),
     setCenter: vi.fn(),
     setZoom: vi.fn(),
+    isStyleLoaded: vi.fn(() => true),
+    getSource: vi.fn((id: string) => mockSources[id]),
+    addSource: vi.fn((id: string, source: any) => {
+      mockSources[id] = {
+        ...source,
+        setData: vi.fn((data: any) => {
+          mockSources[id].data = data;
+        }),
+      };
+    }),
+    getLayer: vi.fn((id: string) => mockLayers[id]),
+    addLayer: vi.fn((layer: any) => {
+      mockLayers[layer.id] = layer;
+    }),
+    removeLayer: vi.fn((id: string) => {
+      delete mockLayers[id];
+    }),
+    removeSource: vi.fn((id: string) => {
+      delete mockSources[id];
+    }),
   };
 
   return {
     default: {
       Map: vi.fn(() => mockMapInstance),
       NavigationControl: vi.fn(),
+      Marker: vi.fn(() => mockMarkerInstance),
     },
     Map: vi.fn(() => mockMapInstance),
     NavigationControl: vi.fn(),
+    Marker: vi.fn(() => mockMarkerInstance),
   };
 });
 
 describe('WorldMap Component', () => {
   beforeEach(() => {
     mockEventHandlers = {};
+    mockSources = {};
+    mockLayers = {};
     vi.clearAllMocks();
   });
 
@@ -91,5 +126,45 @@ describe('WorldMap Component', () => {
     // Re-render with new callback reference
     rerender(<WorldMap onDoubleTap={vi.fn()} />);
     expect(maplibregl.Map).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders markers and routes when memories are provided', () => {
+    const memories = [
+      {
+        id: 'mem-1',
+        userId: 'user-1',
+        tripId: 'trip-1',
+        title: 'Stop 1',
+        latitude: 40.7128,
+        longitude: -74.006,
+        visitedAt: '2025-01-01T00:00:00Z',
+        sequenceOrder: 0,
+        photos: [],
+        createdAt: '2025-01-01T00:00:00Z',
+        updatedAt: '2025-01-01T00:00:00Z',
+      },
+      {
+        id: 'mem-2',
+        userId: 'user-1',
+        tripId: 'trip-1',
+        title: 'Stop 2',
+        latitude: 51.5074,
+        longitude: -0.1278,
+        visitedAt: '2025-01-03T00:00:00Z',
+        sequenceOrder: 1,
+        photos: [],
+        createdAt: '2025-01-03T00:00:00Z',
+        updatedAt: '2025-01-03T00:00:00Z',
+      },
+    ];
+
+    render(<WorldMap memories={memories} />);
+
+    // Markers should be instantiated for both stops
+    expect(maplibregl.Marker).toHaveBeenCalledTimes(2);
+
+    // Route GeoJSON source should be added
+    expect(mockSources['trip-route-source']).toBeDefined();
+    expect(mockSources['trip-route-source'].data.features).toHaveLength(1);
   });
 });

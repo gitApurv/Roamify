@@ -4,12 +4,14 @@ import WorldMap from './components/Map/WorldMap';
 import FootprintHUD from './components/Layout/FootprintHUD';
 import CaptureMemoryModal, { MemoryFormData } from './components/Memory/CaptureMemoryModal';
 import apiClient from './services/apiClient';
-import { Coordinates, FootprintStats, Trip, UserProfile } from './types';
-import { Sparkles, MapPin } from 'lucide-react';
+import { Coordinates, FootprintStats, Memory, Trip, UserProfile } from './types';
+import { Sparkles, MapPin, X, Calendar } from 'lucide-react';
 
 export default function App() {
   const [trips, setTrips] = useState<Trip[]>([]);
   const [selectedTripId, setSelectedTripId] = useState<string | null>(null);
+  const [memories, setMemories] = useState<Memory[]>([]);
+  const [selectedMemory, setSelectedMemory] = useState<Memory | null>(null);
   const [stats, setStats] = useState<FootprintStats | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [apiStatus, setApiStatus] = useState<'Connected' | 'Offline' | 'Checking'>('Checking');
@@ -36,6 +38,13 @@ export default function App() {
         if (isMounted) setTrips(tripsData);
       } catch {
         // Handled silently for unauthenticated / initial guest state
+      }
+
+      try {
+        const memoriesData = await apiClient.getMemories(selectedTripId || undefined);
+        if (isMounted) setMemories(memoriesData);
+      } catch {
+        // Handled silently
       }
 
       try {
@@ -71,6 +80,17 @@ export default function App() {
     };
   }, []);
 
+  const handleSelectTrip = useCallback(async (tripId: string | null) => {
+    setSelectedTripId(tripId);
+    setSelectedMemory(null);
+    try {
+      const data = await apiClient.getMemories(tripId || undefined);
+      setMemories(data);
+    } catch {
+      setMemories([]);
+    }
+  }, []);
+
   const handleDoubleTap = useCallback((coords: Coordinates) => {
     setLastPinnedCoords(coords);
     setModalCoords(coords);
@@ -98,6 +118,13 @@ export default function App() {
     await apiClient.createMemory(formData);
 
     try {
+      const updatedMemories = await apiClient.getMemories(selectedTripId || undefined);
+      setMemories(updatedMemories);
+    } catch {
+      // Handled silently
+    }
+
+    try {
       const updatedStats = await apiClient.getFootprintStats();
       setStats(updatedStats);
     } catch {
@@ -115,7 +142,7 @@ export default function App() {
       <Navbar
         trips={trips}
         selectedTripId={selectedTripId}
-        onSelectTrip={setSelectedTripId}
+        onSelectTrip={handleSelectTrip}
         onNewTrip={handleNewTrip}
         apiStatus={apiStatus}
         userProfile={userProfile}
@@ -123,7 +150,11 @@ export default function App() {
 
       {/* Main Interactive Map Viewport */}
       <main className="relative flex-1 overflow-hidden">
-        <WorldMap onDoubleTap={handleDoubleTap} />
+        <WorldMap
+          memories={memories}
+          onSelectMemory={setSelectedMemory}
+          onDoubleTap={handleDoubleTap}
+        />
 
         {/* Floating Footprint HUD (Top Left Overlay) */}
         <div className="pointer-events-none absolute left-4 top-4 z-10">
@@ -131,6 +162,65 @@ export default function App() {
             <FootprintHUD stats={stats} loading={loadingStats} />
           </div>
         </div>
+
+        {/* Selected Memory Inspection Card (Top Right Overlay) */}
+        {selectedMemory && (
+          <div className="pointer-events-none absolute right-4 top-4 z-20 w-80 max-w-[calc(100vw-2rem)] animate-in fade-in slide-in-from-top-4">
+            <div className="pointer-events-auto overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-900/95 shadow-2xl backdrop-blur-xl">
+              {selectedMemory.photos.length > 0 ? (
+                <div className="relative h-40 w-full overflow-hidden bg-slate-950">
+                  <img
+                    src={selectedMemory.photos[0].publicUrl}
+                    alt={selectedMemory.title}
+                    className="h-full w-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setSelectedMemory(null)}
+                    aria-label="Close card"
+                    className="absolute right-2 top-2 rounded-full bg-slate-900/80 p-1.5 text-slate-300 backdrop-blur-md hover:bg-slate-900 hover:text-white"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-sky-400">
+                    <MapPin className="h-3.5 w-3.5" />
+                    <span>Memory Details</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedMemory(null)}
+                    aria-label="Close card"
+                    className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
+
+              <div className="p-4 space-y-2">
+                <h3 className="text-sm font-semibold text-white">{selectedMemory.title}</h3>
+                {selectedMemory.locationName && (
+                  <p className="flex items-center gap-1.5 text-xs text-slate-400">
+                    <MapPin className="h-3 w-3 text-sky-400 shrink-0" />
+                    <span className="truncate">{selectedMemory.locationName}</span>
+                  </p>
+                )}
+                <p className="flex items-center gap-1.5 text-[11px] text-slate-400">
+                  <Calendar className="h-3 w-3 shrink-0" />
+                  <span>{new Date(selectedMemory.visitedAt).toLocaleDateString()}</span>
+                </p>
+                {selectedMemory.story && (
+                  <p className="text-xs text-slate-300 pt-1 border-t border-slate-800/80 leading-relaxed line-clamp-3">
+                    {selectedMemory.story}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Double-tap instruction pill / pin notification (Bottom Center Overlay) */}
         <div className="pointer-events-none absolute bottom-6 left-1/2 z-10 -translate-x-1/2">

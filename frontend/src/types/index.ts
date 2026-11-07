@@ -42,6 +42,7 @@ export interface Memory {
   longitude: number;
   locationName?: string | null;
   country?: string | null;
+  transportMode?: string | null;
   visitedAt: string;
   sequenceOrder: number;
   photos: MemoryPhoto[];

@@ -12,6 +12,34 @@ export class ApiError extends Error {
   }
 }
 
+export interface CreateTripRequest {
+  title: string;
+  description?: string;
+  startDate: string;
+  endDate?: string;
+  coverImageUrl?: string;
+}
+
+export interface UpdateMemoryRequest {
+  title?: string;
+  story?: string;
+  latitude?: number;
+  longitude?: number;
+  visitedAt?: string;
+  tripId?: string | null;
+  locationName?: string;
+  country?: string;
+  transportMode?: string;
+  sequenceOrder?: number;
+}
+
+export interface UpdateProfileRequest {
+  fullName?: string;
+  avatarUrl?: string;
+  homeCountry?: string;
+  preferredCurrency?: string;
+}
+
 class ApiClient {
   private baseUrl: string;
   private token: string | null = null;
@@ -71,11 +99,39 @@ class ApiClient {
   }
 
   public async getProfile(): Promise<UserProfile> {
-    return this.request<UserProfile>('/profile');
+    return this.request<UserProfile>('/users/profile');
+  }
+
+  public async updateProfile(data: UpdateProfileRequest): Promise<UserProfile> {
+    return this.request<UserProfile>('/users/profile', {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
   }
 
   public async getTrips(): Promise<Trip[]> {
-    return this.request<Trip[]>('/trips');
+    const trips = await this.request<Trip[]>('/trips');
+    return trips.map((t) => ({
+      ...t,
+      name: t.name || (t as any).title || 'Untitled Journey',
+    }));
+  }
+
+  public async createTrip(data: CreateTripRequest): Promise<Trip> {
+    const trip = await this.request<Trip>('/trips', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    return {
+      ...trip,
+      name: trip.name || (trip as any).title || data.title,
+    };
+  }
+
+  public async deleteTrip(id: string): Promise<void> {
+    return this.request<void>(`/trips/${id}`, {
+      method: 'DELETE',
+    });
   }
 
   public async getMemories(tripId?: string): Promise<Memory[]> {
@@ -87,6 +143,19 @@ class ApiClient {
     return this.request<Memory>('/memories', {
       method: 'POST',
       body: formData,
+    });
+  }
+
+  public async updateMemory(id: string, data: UpdateMemoryRequest): Promise<Memory> {
+    return this.request<Memory>(`/memories/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
+  public async deleteMemory(id: string): Promise<void> {
+    return this.request<void>(`/memories/${id}`, {
+      method: 'DELETE',
     });
   }
 

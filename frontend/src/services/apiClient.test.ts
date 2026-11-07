@@ -57,4 +57,85 @@ describe('ApiClient', () => {
       expect.any(Object)
     );
   });
+
+  it('calls /api/users/profile for getProfile', async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ id: 'usr-1', email: 'test@example.com' }),
+    });
+    globalThis.fetch = mockFetch;
+
+    await apiClient.getProfile();
+
+    expect(mockFetch).toHaveBeenCalledWith('/api/users/profile', expect.any(Object));
+  });
+
+  it('creates trip via POST /api/trips', async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: async () => ({
+        id: 't-1',
+        title: 'Balkans Roadtrip',
+        startDate: '2026-07-01',
+      }),
+    });
+    globalThis.fetch = mockFetch;
+
+    const result = await (apiClient as any).createTrip({
+      title: 'Balkans Roadtrip',
+      description: 'Summer driving across coastal Croatia',
+      startDate: '2026-07-01',
+    });
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      '/api/trips',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({
+          title: 'Balkans Roadtrip',
+          description: 'Summer driving across coastal Croatia',
+          startDate: '2026-07-01',
+        }),
+      })
+    );
+    expect(result.id).toBe('t-1');
+  });
+
+  it('updates memory via PUT /api/memories/:id', async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ id: 'mem-1', title: 'Updated Title' }),
+    });
+    globalThis.fetch = mockFetch;
+
+    await (apiClient as any).updateMemory('mem-1', { title: 'Updated Title' });
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      '/api/memories/mem-1',
+      expect.objectContaining({
+        method: 'PUT',
+        body: JSON.stringify({ title: 'Updated Title' }),
+      })
+    );
+  });
+
+  it('deletes memory via DELETE /api/memories/:id', async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 204,
+    });
+    globalThis.fetch = mockFetch;
+
+    await (apiClient as any).deleteMemory('mem-1');
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      '/api/memories/mem-1',
+      expect.objectContaining({
+        method: 'DELETE',
+      })
+    );
+  });
 });

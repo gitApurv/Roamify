@@ -155,4 +155,66 @@ describe('App Component', () => {
     // Relive mode should close
     expect(screen.queryByText(/gondola ride through silent waterways/i)).not.toBeInTheDocument();
   });
+
+  it('opens CreateTripModal on New Journey button click and creates new trip', async () => {
+    vi.spyOn(apiClient, 'getHealth').mockResolvedValue({ status: 'UP' });
+    vi.spyOn(apiClient, 'getTrips').mockResolvedValue([]);
+    vi.spyOn(apiClient, 'getMemories').mockResolvedValue([]);
+    vi.spyOn(apiClient, 'getFootprintStats').mockResolvedValue({
+      countriesVisitedCount: 0,
+      countries: [],
+      totalDistanceKm: 0,
+      totalDistanceMiles: 0,
+      totalTrips: 0,
+      totalMemories: 0,
+    });
+    vi.spyOn(apiClient, 'getProfile').mockResolvedValue({
+      id: 'u-1',
+      email: 'alex@example.com',
+      fullName: 'Alex',
+      preferredCurrency: 'USD',
+      createdAt: '2026-01-01T00:00:00Z',
+      updatedAt: '2026-01-01T00:00:00Z',
+    });
+
+    const createTripSpy = vi.spyOn(apiClient, 'createTrip').mockResolvedValue({
+      id: 'trip-new-1',
+      userId: 'u-1',
+      name: 'Nordic Explorer',
+      startDate: '2026-08-01',
+      isPublic: true,
+      memoriesCount: 0,
+      createdAt: '2026-08-01T00:00:00Z',
+      updatedAt: '2026-08-01T00:00:00Z',
+    });
+
+    const { fireEvent } = await import('@testing-library/react');
+    render(<App />);
+
+    const newJourneyBtn = screen.getByRole('button', { name: /new journey/i });
+    fireEvent.click(newJourneyBtn);
+
+    expect(screen.getByRole('heading', { name: /create new journey/i })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/journey name/i), {
+      target: { value: 'Nordic Explorer' },
+    });
+    fireEvent.change(screen.getByLabelText(/start date/i), {
+      target: { value: '2026-08-01' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /^create journey$/i }));
+
+    await waitFor(() => {
+      expect(createTripSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Nordic Explorer',
+          startDate: '2026-08-01',
+        })
+      );
+      expect(
+        screen.queryByRole('heading', { name: /create new journey/i })
+      ).not.toBeInTheDocument();
+    });
+  });
 });

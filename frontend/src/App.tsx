@@ -6,7 +6,8 @@ import FootprintHUD from './components/Layout/FootprintHUD';
 import CaptureMemoryModal, { MemoryFormData } from './components/Memory/CaptureMemoryModal';
 import RelivePlayer from './components/Relive/RelivePlayer';
 import AuthModal from './components/Auth/AuthModal';
-import apiClient from './services/apiClient';
+import CreateTripModal from './components/Trip/CreateTripModal';
+import apiClient, { CreateTripRequest } from './services/apiClient';
 import { supabase, signOut as supabaseSignOut } from './services/supabaseClient';
 import { Coordinates, FootprintStats, Memory, Trip, UserProfile } from './types';
 import { Sparkles, MapPin, X, Calendar } from 'lucide-react';
@@ -27,6 +28,9 @@ export default function App() {
   // Authentication State
   const [user, setUser] = useState<User | null>(null);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+
+  // Trip Creation Modal State
+  const [isTripModalOpen, setIsTripModalOpen] = useState(false);
 
   // Relive Cinematic Playback State
   const [isReliveActive, setIsReliveActive] = useState(false);
@@ -224,7 +228,13 @@ export default function App() {
   );
 
   const handleNewTrip = useCallback(() => {
-    // Prepared for Trip Creation modal in upcoming task
+    setIsTripModalOpen(true);
+  }, []);
+
+  const handleCreateTrip = useCallback(async (data: CreateTripRequest) => {
+    const created = await apiClient.createTrip(data);
+    setTrips((prev) => [created, ...prev]);
+    setSelectedTripId(created.id);
   }, []);
 
   return (
@@ -377,6 +387,13 @@ export default function App() {
           onSuccess={() => {
             void loadData();
           }}
+        />
+
+        {/* Create Trip Modal */}
+        <CreateTripModal
+          isOpen={isTripModalOpen}
+          onClose={() => setIsTripModalOpen(false)}
+          onSubmit={handleCreateTrip}
         />
       </main>
     </div>

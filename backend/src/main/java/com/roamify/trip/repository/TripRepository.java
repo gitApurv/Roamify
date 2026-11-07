@@ -12,6 +12,8 @@ public interface TripRepository extends JpaRepository<Trip, UUID> {
 
     List<Trip> findAllByUserIdOrderByStartDateDescCreatedAtDesc(UUID userId);
 
+    long countByUserId(UUID userId);
+
     Optional<Trip> findByIdAndUserId(UUID id, UUID userId);
 
     boolean existsByIdAndUserId(UUID id, UUID userId);

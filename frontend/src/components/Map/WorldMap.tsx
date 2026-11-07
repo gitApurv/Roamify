@@ -44,10 +44,28 @@ export const WorldMap: React.FC<WorldMapProps> = ({
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
 
     map.on('dblclick', (e) => {
+      const coords = e.lngLat.wrap ? e.lngLat.wrap() : e.lngLat;
       onDoubleTapRef.current?.({
-        latitude: Number(e.lngLat.lat.toFixed(6)),
-        longitude: Number(e.lngLat.lng.toFixed(6)),
+        latitude: Number(coords.lat.toFixed(6)),
+        longitude: Number(coords.lng.toFixed(6)),
       });
+    });
+
+    let lastTouchTime = 0;
+    const TOUCH_DOUBLE_TAP_DELAY_MS = 300;
+
+    map.on('touchend', (e) => {
+      const now = Date.now();
+      if (now - lastTouchTime < TOUCH_DOUBLE_TAP_DELAY_MS) {
+        const coords = e.lngLat.wrap ? e.lngLat.wrap() : e.lngLat;
+        onDoubleTapRef.current?.({
+          latitude: Number(coords.lat.toFixed(6)),
+          longitude: Number(coords.lng.toFixed(6)),
+        });
+        lastTouchTime = 0;
+      } else {
+        lastTouchTime = now;
+      }
     });
 
     let resizeObserver: ResizeObserver | null = null;

@@ -83,6 +83,13 @@ class ApiClient {
     return this.request<Memory[]>(`/memories${query}`);
   }
 
+  public async createMemory(formData: FormData): Promise<Memory> {
+    return this.request<Memory>('/memories', {
+      method: 'POST',
+      body: formData,
+    });
+  }
+
   public async getFootprintStats(): Promise<FootprintStats> {
     return this.request<FootprintStats>('/stats/footprint');
   }

@@ -87,6 +87,13 @@ public class MemoryService {
                     "Coordinates are required. Either provide latitude/longitude or upload a photo with GPS EXIF metadata.");
         }
 
+        if (lat < -90.0 || lat > 90.0) {
+            throw new IllegalArgumentException("Latitude must be between -90 and 90");
+        }
+        if (lng < -180.0 || lng > 180.0) {
+            throw new IllegalArgumentException("Longitude must be between -180 and 180");
+        }
+
         if (visitedAt == null) {
             visitedAt = Instant.now();
         }

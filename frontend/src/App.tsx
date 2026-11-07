@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import Navbar from './components/Layout/Navbar';
 import WorldMap from './components/Map/WorldMap';
 import FootprintHUD from './components/Layout/FootprintHUD';
+import CaptureMemoryModal, { MemoryFormData } from './components/Memory/CaptureMemoryModal';
 import apiClient from './services/apiClient';
 import { Coordinates, FootprintStats, Trip, UserProfile } from './types';
 import { Sparkles, MapPin } from 'lucide-react';
@@ -14,6 +15,8 @@ export default function App() {
   const [apiStatus, setApiStatus] = useState<'Connected' | 'Offline' | 'Checking'>('Checking');
   const [loadingStats, setLoadingStats] = useState<boolean>(true);
   const [lastPinnedCoords, setLastPinnedCoords] = useState<Coordinates | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalCoords, setModalCoords] = useState<Coordinates | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -70,6 +73,36 @@ export default function App() {
 
   const handleDoubleTap = useCallback((coords: Coordinates) => {
     setLastPinnedCoords(coords);
+    setModalCoords(coords);
+    setIsModalOpen(true);
+  }, []);
+
+  const handleCloseModal = useCallback(() => {
+    setIsModalOpen(false);
+  }, []);
+
+  const handleSaveMemory = useCallback(async (data: MemoryFormData) => {
+    const formData = new FormData();
+    formData.append('title', data.title);
+    formData.append('latitude', String(data.latitude));
+    formData.append('longitude', String(data.longitude));
+    formData.append('visitedAt', data.visitedAt);
+
+    if (data.story) formData.append('story', data.story);
+    if (data.tripId) formData.append('tripId', data.tripId);
+    if (data.locationName) formData.append('locationName', data.locationName);
+    if (data.country) formData.append('country', data.country);
+    if (data.transportMode) formData.append('transportMode', data.transportMode);
+    if (data.photo) formData.append('photo', data.photo);
+
+    await apiClient.createMemory(formData);
+
+    try {
+      const updatedStats = await apiClient.getFootprintStats();
+      setStats(updatedStats);
+    } catch {
+      // Handled silently
+    }
   }, []);
 
   const handleNewTrip = useCallback(() => {
@@ -117,6 +150,19 @@ export default function App() {
             )}
           </div>
         </div>
+
+        {/* Capture Memory Modal */}
+        {modalCoords && (
+          <CaptureMemoryModal
+            isOpen={isModalOpen}
+            latitude={modalCoords.latitude}
+            longitude={modalCoords.longitude}
+            onClose={handleCloseModal}
+            onSave={handleSaveMemory}
+            trips={trips}
+            initialTripId={selectedTripId}
+          />
+        )}
       </main>
     </div>
   );

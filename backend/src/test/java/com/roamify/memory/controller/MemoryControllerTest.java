@@ -265,4 +265,24 @@ class MemoryControllerTest {
                         get("/api/memories/" + memoryId).with(jwt().jwt(b -> b.claim("sub", userA.toString()))))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    void createMemory_outOfBoundCoordinates_returnsBadRequest() throws Exception {
+        UUID userId = UUID.randomUUID();
+        mockMvc.perform(
+                        multipart("/api/memories")
+                                .param("title", "Boundary Violation")
+                                .param("latitude", "95.5")
+                                .param("longitude", "10.0")
+                                .with(jwt().jwt(b -> b.claim("sub", userId.toString()))))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(
+                        multipart("/api/memories")
+                                .param("title", "Boundary Violation")
+                                .param("latitude", "45.0")
+                                .param("longitude", "185.0")
+                                .with(jwt().jwt(b -> b.claim("sub", userId.toString()))))
+                .andExpect(status().isBadRequest());
+    }
 }

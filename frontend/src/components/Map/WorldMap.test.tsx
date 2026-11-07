@@ -58,6 +58,31 @@ describe('WorldMap Component', () => {
     });
   });
 
+  it('invokes onDoubleTap when touch double-tap occurs', () => {
+    const onDoubleTap = vi.fn();
+    render(<WorldMap onDoubleTap={onDoubleTap} />);
+
+    expect(mockEventHandlers['touchend']).toBeDefined();
+
+    const mockEvent = {
+      lngLat: {
+        lat: 48.8566,
+        lng: 2.3522,
+      },
+    };
+
+    // First tap
+    mockEventHandlers['touchend'](mockEvent);
+    expect(onDoubleTap).not.toHaveBeenCalled();
+
+    // Second tap within 300ms
+    mockEventHandlers['touchend'](mockEvent);
+    expect(onDoubleTap).toHaveBeenCalledWith({
+      latitude: 48.8566,
+      longitude: 2.3522,
+    });
+  });
+
   it('does not re-instantiate MapLibre Map on component re-render', () => {
     const onDoubleTap = vi.fn();
     const { rerender } = render(<WorldMap onDoubleTap={onDoubleTap} />);

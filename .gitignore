@@ -1,0 +1,19 @@
+# Maven
+backend/target/
+backend/.mvn/
+backend/*.iml
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# IDE / OS
+.idea/
+.vscode/
+*.DS_Store
+Thumbs.db
+*.log
+
+# Docs
+docs

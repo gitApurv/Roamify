@@ -9,7 +9,12 @@ export function validateCoordinates(latitude: number, longitude: number): void {
   if (typeof latitude !== 'number' || Number.isNaN(latitude) || latitude < -90 || latitude > 90) {
     throw new Error('Latitude must be between -90 and 90');
   }
-  if (typeof longitude !== 'number' || Number.isNaN(longitude) || longitude < -180 || longitude > 180) {
+  if (
+    typeof longitude !== 'number' ||
+    Number.isNaN(longitude) ||
+    longitude < -180 ||
+    longitude > 180
+  ) {
     throw new Error('Longitude must be between -180 and 180');
   }
 }
@@ -74,7 +79,7 @@ export async function reverseGeocode(
     };
   } catch (error: any) {
     if (error.name === 'AbortError') {
-      throw new Error('Geocoding request timed out');
+      throw new Error('Geocoding request timed out', { cause: error });
     }
     throw error;
   } finally {

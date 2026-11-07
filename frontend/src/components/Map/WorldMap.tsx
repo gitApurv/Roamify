@@ -149,7 +149,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({
 
     // 2. Sync Great-Circle Route Polyline
     const routeGeoJson = generateTripRouteFeatureCollection(memories);
-    const existingSource = map.getSource('trip-route-source') as maplibregl.GeoJSONSource | undefined;
+    const existingSource = map.getSource('trip-route-source') as
+      maplibregl.GeoJSONSource | undefined;
 
     if (existingSource) {
       existingSource.setData(routeGeoJson);

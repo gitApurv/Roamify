@@ -66,4 +66,33 @@ describe('Navbar Component', () => {
     fireEvent.click(button);
     expect(onRelive).toHaveBeenCalledTimes(1);
   });
+
+  it('shows Log In button when user is unauthenticated and triggers onOpenAuth', () => {
+    const onOpenAuth = vi.fn();
+    render(<Navbar user={null} onOpenAuth={onOpenAuth} />);
+
+    const logInButton = screen.getByRole('button', { name: /log in/i });
+    expect(logInButton).toBeInTheDocument();
+    fireEvent.click(logInButton);
+    expect(onOpenAuth).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows user details and Sign Out button when authenticated and triggers onSignOut', () => {
+    const onSignOut = vi.fn();
+    const mockUser = {
+      id: 'usr-123',
+      email: 'traveler@roamify.app',
+      user_metadata: { full_name: 'Explorer Alex' },
+    };
+
+    render(<Navbar user={mockUser} onSignOut={onSignOut} />);
+
+    expect(screen.queryByRole('button', { name: /log in/i })).not.toBeInTheDocument();
+    expect(screen.getByText('Explorer Alex')).toBeInTheDocument();
+
+    const signOutBtn = screen.getByRole('button', { name: /sign out/i });
+    expect(signOutBtn).toBeInTheDocument();
+    fireEvent.click(signOutBtn);
+    expect(onSignOut).toHaveBeenCalledTimes(1);
+  });
 });

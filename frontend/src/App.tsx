@@ -1,10 +1,13 @@
 import { useEffect, useState, useCallback } from 'react';
+import type { User } from '@supabase/supabase-js';
 import Navbar from './components/Layout/Navbar';
 import WorldMap from './components/Map/WorldMap';
 import FootprintHUD from './components/Layout/FootprintHUD';
 import CaptureMemoryModal, { MemoryFormData } from './components/Memory/CaptureMemoryModal';
 import RelivePlayer from './components/Relive/RelivePlayer';
+import AuthModal from './components/Auth/AuthModal';
 import apiClient from './services/apiClient';
+import { supabase, signOut as supabaseSignOut } from './services/supabaseClient';
 import { Coordinates, FootprintStats, Memory, Trip, UserProfile } from './types';
 import { Sparkles, MapPin, X, Calendar } from 'lucide-react';
 
@@ -21,70 +24,102 @@ export default function App() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalCoords, setModalCoords] = useState<Coordinates | null>(null);
 
+  // Authentication State
+  const [user, setUser] = useState<User | null>(null);
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+
   // Relive Cinematic Playback State
   const [isReliveActive, setIsReliveActive] = useState(false);
   const [reliveIndex, setReliveIndex] = useState(0);
   const [isRelivePlaying, setIsRelivePlaying] = useState(false);
   const [reliveSpeedMultiplier, setReliveSpeedMultiplier] = useState(1);
 
+  const loadData = useCallback(async () => {
+    try {
+      const health = await apiClient.getHealth();
+      setApiStatus(health.status === 'UP' ? 'Connected' : 'Offline');
+    } catch {
+      setApiStatus('Offline');
+    }
+
+    try {
+      const tripsData = await apiClient.getTrips();
+      setTrips(tripsData);
+    } catch {
+      // Handled silently for unauthenticated guest state
+    }
+
+    try {
+      const memoriesData = await apiClient.getMemories(selectedTripId || undefined);
+      setMemories(memoriesData);
+    } catch {
+      // Handled silently
+    }
+
+    try {
+      const statsData = await apiClient.getFootprintStats();
+      setStats(statsData);
+    } catch {
+      setStats({
+        countriesVisitedCount: 0,
+        countries: [],
+        totalDistanceKm: 0,
+        totalDistanceMiles: 0,
+        totalTrips: 0,
+        totalMemories: 0,
+      });
+    } finally {
+      setLoadingStats(false);
+    }
+
+    try {
+      const profile = await apiClient.getProfile();
+      setUserProfile(profile);
+    } catch {
+      // Handled silently for unauthenticated guest state
+    }
+  }, [selectedTripId]);
+
+  // Initial Auth & Session listener
   useEffect(() => {
     let isMounted = true;
 
-    async function loadInitialData() {
-      try {
-        const health = await apiClient.getHealth();
-        if (isMounted) {
-          setApiStatus(health.status === 'UP' ? 'Connected' : 'Offline');
-        }
-      } catch {
-        if (isMounted) setApiStatus('Offline');
-      }
-
-      try {
-        const tripsData = await apiClient.getTrips();
-        if (isMounted) setTrips(tripsData);
-      } catch {
-        // Handled silently for unauthenticated / initial guest state
-      }
-
-      try {
-        const memoriesData = await apiClient.getMemories(selectedTripId || undefined);
-        if (isMounted) setMemories(memoriesData);
-      } catch {
-        // Handled silently
-      }
-
-      try {
-        const statsData = await apiClient.getFootprintStats();
-        if (isMounted) setStats(statsData);
-      } catch {
-        if (isMounted) {
-          setStats({
-            countriesVisitedCount: 0,
-            countries: [],
-            totalDistanceKm: 0,
-            totalDistanceMiles: 0,
-            totalTrips: 0,
-            totalMemories: 0,
-          });
-        }
-      } finally {
-        if (isMounted) setLoadingStats(false);
-      }
-
-      try {
-        const profile = await apiClient.getProfile();
-        if (isMounted) setUserProfile(profile);
-      } catch {
-        // Handled silently for unauthenticated guest state
-      }
-    }
-
-    void loadInitialData();
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!isMounted) return;
+      setUser(session?.user ?? null);
+      apiClient.setAuthToken(session?.access_token ?? null);
+      void loadData();
+    });
 
     return () => {
       isMounted = false;
+      subscription?.unsubscribe();
     };
+  }, [loadData]);
+
+  const handleSignOut = useCallback(async () => {
+    try {
+      await supabaseSignOut();
+    } catch {
+      // Handled silently
+    }
+    setUser(null);
+    apiClient.setAuthToken(null);
+    setTrips([]);
+    setMemories([]);
+    setSelectedTripId(null);
+    setSelectedMemory(null);
+    setUserProfile(null);
+    setStats({
+      countriesVisitedCount: 0,
+      countries: [],
+      totalDistanceKm: 0,
+      totalDistanceMiles: 0,
+      totalTrips: 0,
+      totalMemories: 0,
+    });
   }, []);
 
   // Filter trip stops sorted for Relive playback
@@ -154,36 +189,39 @@ export default function App() {
     setIsModalOpen(false);
   }, []);
 
-  const handleSaveMemory = useCallback(async (data: MemoryFormData) => {
-    const formData = new FormData();
-    formData.append('title', data.title);
-    formData.append('latitude', String(data.latitude));
-    formData.append('longitude', String(data.longitude));
-    formData.append('visitedAt', data.visitedAt);
+  const handleSaveMemory = useCallback(
+    async (data: MemoryFormData) => {
+      const formData = new FormData();
+      formData.append('title', data.title);
+      formData.append('latitude', String(data.latitude));
+      formData.append('longitude', String(data.longitude));
+      formData.append('visitedAt', data.visitedAt);
 
-    if (data.story) formData.append('story', data.story);
-    if (data.tripId) formData.append('tripId', data.tripId);
-    if (data.locationName) formData.append('locationName', data.locationName);
-    if (data.country) formData.append('country', data.country);
-    if (data.transportMode) formData.append('transportMode', data.transportMode);
-    if (data.photo) formData.append('photo', data.photo);
+      if (data.story) formData.append('story', data.story);
+      if (data.tripId) formData.append('tripId', data.tripId);
+      if (data.locationName) formData.append('locationName', data.locationName);
+      if (data.country) formData.append('country', data.country);
+      if (data.transportMode) formData.append('transportMode', data.transportMode);
+      if (data.photo) formData.append('photo', data.photo);
 
-    await apiClient.createMemory(formData);
+      await apiClient.createMemory(formData);
 
-    try {
-      const updatedMemories = await apiClient.getMemories(selectedTripId || undefined);
-      setMemories(updatedMemories);
-    } catch {
-      // Handled silently
-    }
+      try {
+        const updatedMemories = await apiClient.getMemories(selectedTripId || undefined);
+        setMemories(updatedMemories);
+      } catch {
+        // Handled silently
+      }
 
-    try {
-      const updatedStats = await apiClient.getFootprintStats();
-      setStats(updatedStats);
-    } catch {
-      // Handled silently
-    }
-  }, []);
+      try {
+        const updatedStats = await apiClient.getFootprintStats();
+        setStats(updatedStats);
+      } catch {
+        // Handled silently
+      }
+    },
+    [selectedTripId]
+  );
 
   const handleNewTrip = useCallback(() => {
     // Prepared for Trip Creation modal in upcoming task
@@ -200,6 +238,9 @@ export default function App() {
         onRelive={handleStartRelive}
         apiStatus={apiStatus}
         userProfile={userProfile}
+        user={user}
+        onOpenAuth={() => setIsAuthModalOpen(true)}
+        onSignOut={handleSignOut}
       />
 
       {/* Main Interactive Map Viewport */}
@@ -224,7 +265,7 @@ export default function App() {
 
         {/* Selected Memory Inspection Card (Top Right Overlay, hidden in Relive Mode) */}
         {!isReliveActive && selectedMemory && (
-          <div className="pointer-events-none absolute right-4 top-4 z-20 w-80 max-w-[calc(100vw-2rem)] animate-in fade-in slide-in-from-top-4">
+          <div className="animate-in fade-in slide-in-from-top-4 pointer-events-none absolute right-4 top-4 z-20 w-80 max-w-[calc(100vw-2rem)]">
             <div className="pointer-events-auto overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-900/95 shadow-2xl backdrop-blur-xl">
               {selectedMemory.photos.length > 0 ? (
                 <div className="relative h-40 w-full overflow-hidden bg-slate-950">
@@ -259,11 +300,11 @@ export default function App() {
                 </div>
               )}
 
-              <div className="p-4 space-y-2">
+              <div className="space-y-2 p-4">
                 <h3 className="text-sm font-semibold text-white">{selectedMemory.title}</h3>
                 {selectedMemory.locationName && (
                   <p className="flex items-center gap-1.5 text-xs text-slate-400">
-                    <MapPin className="h-3 w-3 text-sky-400 shrink-0" />
+                    <MapPin className="h-3 w-3 shrink-0 text-sky-400" />
                     <span className="truncate">{selectedMemory.locationName}</span>
                   </p>
                 )}
@@ -272,7 +313,7 @@ export default function App() {
                   <span>{new Date(selectedMemory.visitedAt).toLocaleDateString()}</span>
                 </p>
                 {selectedMemory.story && (
-                  <p className="text-xs text-slate-300 pt-1 border-t border-slate-800/80 leading-relaxed line-clamp-3">
+                  <p className="line-clamp-3 border-t border-slate-800/80 pt-1 text-xs leading-relaxed text-slate-300">
                     {selectedMemory.story}
                   </p>
                 )}
@@ -328,6 +369,15 @@ export default function App() {
             initialTripId={selectedTripId}
           />
         )}
+
+        {/* Authentication Modal */}
+        <AuthModal
+          isOpen={isAuthModalOpen}
+          onClose={() => setIsAuthModalOpen(false)}
+          onSuccess={() => {
+            void loadData();
+          }}
+        />
       </main>
     </div>
   );

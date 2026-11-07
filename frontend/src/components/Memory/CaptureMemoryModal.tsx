@@ -114,6 +114,7 @@ export const CaptureMemoryModal: React.FC<CaptureMemoryModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setTitle('');
     setStory('');
     setVisitedAt(getLocalDateTimeString());
@@ -252,7 +253,7 @@ export const CaptureMemoryModal: React.FC<CaptureMemoryModalProps> = ({
         e.preventDefault();
         onClose();
       }}
-      className="fixed inset-0 z-50 m-auto w-full max-w-lg rounded-2xl border border-slate-700/80 bg-slate-900/95 p-0 text-slate-100 shadow-2xl backdrop-blur-xl transition-all open:animate-in open:fade-in open:zoom-in-95 backdrop:bg-slate-950/70 backdrop:backdrop-blur-sm"
+      className="open:animate-in open:fade-in open:zoom-in-95 fixed inset-0 z-50 m-auto w-full max-w-lg rounded-2xl border border-slate-700/80 bg-slate-900/95 p-0 text-slate-100 shadow-2xl backdrop-blur-xl transition-all backdrop:bg-slate-950/70 backdrop:backdrop-blur-sm"
       {...({ closedby: 'any' } as any)}
     >
       {/* Modal Header */}
@@ -382,10 +383,7 @@ export const CaptureMemoryModal: React.FC<CaptureMemoryModalProps> = ({
         {/* Location & Reverse Geocoded Name */}
         <div>
           <div className="mb-1 flex items-center justify-between">
-            <label
-              htmlFor="memory-location"
-              className="text-xs font-medium text-slate-300"
-            >
+            <label htmlFor="memory-location" className="text-xs font-medium text-slate-300">
               Location Name
             </label>
             {isGeocoding && (
@@ -431,9 +429,7 @@ export const CaptureMemoryModal: React.FC<CaptureMemoryModalProps> = ({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-300">
-              Transport Mode
-            </label>
+            <label className="mb-1 block text-xs font-medium text-slate-300">Transport Mode</label>
             <div className="flex gap-1">
               {TRANSPORT_MODES.map((mode) => {
                 const Icon = mode.icon;

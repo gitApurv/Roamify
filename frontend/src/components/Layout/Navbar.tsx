@@ -1,5 +1,5 @@
 import React from 'react';
-import { Compass, Plus, MapPin, User, ChevronDown, Play } from 'lucide-react';
+import { Compass, Plus, MapPin, User, ChevronDown, Play, LogIn, LogOut } from 'lucide-react';
 import { Trip, UserProfile } from '../../types';
 
 export interface NavbarProps {
@@ -10,6 +10,9 @@ export interface NavbarProps {
   onRelive?: () => void;
   apiStatus?: 'Connected' | 'Offline' | 'Checking';
   userProfile?: UserProfile | null;
+  user?: { email?: string; id?: string; user_metadata?: { full_name?: string } } | null;
+  onOpenAuth?: () => void;
+  onSignOut?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -20,7 +23,15 @@ export const Navbar: React.FC<NavbarProps> = ({
   onRelive,
   apiStatus = 'Checking',
   userProfile = null,
+  user = null,
+  onOpenAuth,
+  onSignOut,
 }) => {
+  const displayName =
+    user?.user_metadata?.full_name ||
+    userProfile?.fullName ||
+    (user?.email ? user.email.split('@')[0] : null);
+
   return (
     <header className="z-20 flex h-14 items-center justify-between border-b border-slate-800 bg-slate-900/90 px-4 backdrop-blur-md sm:px-6">
       {/* Brand & Identity */}
@@ -102,23 +113,54 @@ export const Navbar: React.FC<NavbarProps> = ({
           <span>New Journey</span>
         </button>
 
-        {/* User Profile / Avatar */}
-        <div className="flex items-center pl-1">
-          {userProfile?.avatarUrl ? (
-            <img
-              src={userProfile.avatarUrl}
-              alt={userProfile.fullName || 'User Avatar'}
-              className="h-8 w-8 rounded-full border border-slate-700 object-cover"
-            />
-          ) : (
-            <div
-              title={userProfile?.fullName || 'User'}
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-700 bg-slate-800 text-slate-300"
-            >
-              <User className="h-4 w-4" />
+        {/* Auth State: Log In vs User Profile + Sign Out */}
+        {!user ? (
+          <button
+            onClick={onOpenAuth}
+            className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-slate-600 hover:bg-slate-700 active:scale-95"
+          >
+            <LogIn className="h-3.5 w-3.5 text-sky-400" />
+            <span>Log In</span>
+          </button>
+        ) : (
+          <div className="flex items-center gap-2 pl-1">
+            <div className="flex items-center gap-1.5">
+              {userProfile?.avatarUrl ? (
+                <img
+                  src={userProfile.avatarUrl}
+                  alt={displayName || 'User Avatar'}
+                  className="h-7 w-7 rounded-full border border-slate-700 object-cover"
+                />
+              ) : (
+                <div
+                  title={displayName || 'User'}
+                  className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-700 bg-slate-800 text-xs font-semibold text-sky-300"
+                >
+                  {displayName ? (
+                    displayName.charAt(0).toUpperCase()
+                  ) : (
+                    <User className="h-3.5 w-3.5" />
+                  )}
+                </div>
+              )}
+              {displayName && (
+                <span className="hidden max-w-[120px] truncate text-xs font-medium text-slate-300 md:inline">
+                  {displayName}
+                </span>
+              )}
             </div>
-          )}
-        </div>
+
+            <button
+              onClick={onSignOut}
+              aria-label="Sign Out"
+              title="Sign Out"
+              className="flex items-center gap-1 rounded-lg border border-slate-700/60 bg-slate-800/60 px-2 py-1 text-xs text-slate-400 transition hover:border-rose-500/50 hover:bg-slate-800 hover:text-rose-400 active:scale-95"
+            >
+              <LogOut className="h-3 w-3" />
+              <span className="hidden sm:inline">Sign Out</span>
+            </button>
+          </div>
+        )}
       </div>
     </header>
   );

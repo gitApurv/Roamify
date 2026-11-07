@@ -63,12 +63,12 @@ export const StoryCard: React.FC<StoryCardProps> = ({
       {/* Body Details */}
       <div className="space-y-3 p-5">
         <div>
-          <h2 className="text-lg font-bold text-white tracking-tight">{memory.title}</h2>
+          <h2 className="text-lg font-bold tracking-tight text-white">{memory.title}</h2>
           <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-slate-400">
             {memory.locationName && (
               <span className="flex items-center gap-1 text-slate-300">
-                <MapPin className="h-3.5 w-3.5 text-sky-400 shrink-0" />
-                <span className="truncate max-w-[180px]">{memory.locationName}</span>
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-sky-400" />
+                <span className="max-w-[180px] truncate">{memory.locationName}</span>
               </span>
             )}
             <span className="flex items-center gap-1 text-slate-400">
@@ -80,12 +80,12 @@ export const StoryCard: React.FC<StoryCardProps> = ({
 
         {/* Narrative Journal Reflection */}
         {memory.story ? (
-          <div className="relative rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 text-xs italic text-slate-200 leading-relaxed">
-            <Quote className="absolute -top-2 left-3 h-4 w-4 text-sky-500/40 fill-sky-500/10" />
+          <div className="relative rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 text-xs italic leading-relaxed text-slate-200">
+            <Quote className="absolute -top-2 left-3 h-4 w-4 fill-sky-500/10 text-sky-500/40" />
             <p className="pt-1">{memory.story}</p>
           </div>
         ) : (
-          <p className="text-xs text-slate-500 italic">No journal notes recorded for this stop.</p>
+          <p className="text-xs italic text-slate-500">No journal notes recorded for this stop.</p>
         )}
       </div>
     </div>

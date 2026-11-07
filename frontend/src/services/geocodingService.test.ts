@@ -27,7 +27,8 @@ describe('geocodingService', () => {
     globalThis.fetch = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({
-        display_name: 'Eiffel Tower, 5, Avenue Anatole France, Gros-Caillou, Paris 7e Arrondissement, Paris, Île-de-France, 75007, France',
+        display_name:
+          'Eiffel Tower, 5, Avenue Anatole France, Gros-Caillou, Paris 7e Arrondissement, Paris, Île-de-France, 75007, France',
         address: {
           tourism: 'Eiffel Tower',
           city: 'Paris',

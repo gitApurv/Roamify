@@ -1,5 +1,11 @@
 import { greatCircle } from '@turf/great-circle';
-import type { Feature, FeatureCollection, LineString, MultiLineString, GeoJsonProperties } from 'geojson';
+import type {
+  Feature,
+  FeatureCollection,
+  LineString,
+  MultiLineString,
+  GeoJsonProperties,
+} from 'geojson';
 import { Coordinates, Memory } from '../types';
 
 export function generateGreatCircleRoute(
@@ -48,9 +54,7 @@ export function generateTripRouteFeatureCollection(
   const hasTripIds = memories.some((m) => Boolean(m.tripId));
 
   // If tripIds are present, filter to memories associated with a trip
-  const candidateMemories = hasTripIds
-    ? memories.filter((m) => Boolean(m.tripId))
-    : memories;
+  const candidateMemories = hasTripIds ? memories.filter((m) => Boolean(m.tripId)) : memories;
 
   if (candidateMemories.length < 2) {
     return {

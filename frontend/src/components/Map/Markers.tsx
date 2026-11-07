@@ -94,7 +94,11 @@ export function syncMarkers(
   });
 
   sorted.forEach((memory) => {
-    const sequenceNumber = memory.tripId ? (memory.sequenceOrder != null ? memory.sequenceOrder + 1 : undefined) : undefined;
+    const sequenceNumber = memory.tripId
+      ? memory.sequenceOrder != null
+        ? memory.sequenceOrder + 1
+        : undefined
+      : undefined;
     const el = createMarkerElement(memory, sequenceNumber, onSelect);
     const marker = new maplibregl.Marker({ element: el, anchor: 'bottom' })
       .setLngLat([memory.longitude, memory.latitude])

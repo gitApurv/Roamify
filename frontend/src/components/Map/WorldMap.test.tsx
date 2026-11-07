@@ -196,13 +196,7 @@ describe('WorldMap Component', () => {
       updatedAt: '2025-01-03T00:00:00Z',
     };
 
-    render(
-      <WorldMap
-        reliveStop={stop1}
-        reliveNextStop={stop2}
-        reliveSpeedMultiplier={1.5}
-      />
-    );
+    render(<WorldMap reliveStop={stop1} reliveNextStop={stop2} reliveSpeedMultiplier={1.5} />);
 
     const mapInstance = (maplibregl.Map as any).mock.results[0].value;
     expect(mapInstance.flyTo).toHaveBeenCalledWith(

@@ -1,13 +1,5 @@
 import React from 'react';
-import {
-  Play,
-  Pause,
-  SkipBack,
-  SkipForward,
-  X,
-  Gauge,
-  Compass,
-} from 'lucide-react';
+import { Play, Pause, SkipBack, SkipForward, X, Gauge, Compass } from 'lucide-react';
 import { Memory } from '../../types';
 import StoryCard from './StoryCard';
 
@@ -39,10 +31,12 @@ export const RelivePlayer: React.FC<RelivePlayerProps> = ({
     return (
       <div
         data-testid="relive-empty-state"
-        className="fixed bottom-8 left-1/2 z-30 -translate-x-1/2 flex items-center gap-3 rounded-2xl border border-slate-700/80 bg-slate-900/95 px-6 py-4 text-xs text-slate-300 shadow-2xl backdrop-blur-xl"
+        className="fixed bottom-8 left-1/2 z-30 flex -translate-x-1/2 items-center gap-3 rounded-2xl border border-slate-700/80 bg-slate-900/95 px-6 py-4 text-xs text-slate-300 shadow-2xl backdrop-blur-xl"
       >
-        <Compass className="h-4 w-4 text-sky-400 shrink-0" />
-        <span>No stops in this trip yet. Double-click on the map to add memories to this trip!</span>
+        <Compass className="h-4 w-4 shrink-0 text-sky-400" />
+        <span>
+          No stops in this trip yet. Double-click on the map to add memories to this trip!
+        </span>
         <button
           type="button"
           onClick={onClose}
@@ -80,12 +74,8 @@ export const RelivePlayer: React.FC<RelivePlayerProps> = ({
   return (
     <div className="pointer-events-none fixed inset-0 z-40 flex flex-col justify-between p-6">
       {/* Top Floating Story Narration Card */}
-      <div className="pointer-events-auto self-end animate-in fade-in slide-in-from-top-4 duration-300">
-        <StoryCard
-          memory={currentStop}
-          currentIndex={currentIndex}
-          totalStops={stops.length}
-        />
+      <div className="animate-in fade-in slide-in-from-top-4 pointer-events-auto self-end duration-300">
+        <StoryCard memory={currentStop} currentIndex={currentIndex} totalStops={stops.length} />
       </div>
 
       {/* Bottom Floating Playback HUD Controls */}
@@ -139,12 +129,12 @@ export const RelivePlayer: React.FC<RelivePlayerProps> = ({
                   type="button"
                   title={`${index + 1}. ${stop.title}`}
                   onClick={() => onStopChange(index)}
-                  className={`h-2 transition-all rounded-full ${
+                  className={`h-2 rounded-full transition-all ${
                     isCurrent
                       ? 'w-7 bg-sky-400 shadow-sm shadow-sky-400/50'
                       : isPassed
-                      ? 'w-3.5 bg-sky-600/70 hover:bg-sky-500'
-                      : 'w-2 bg-slate-700 hover:bg-slate-600'
+                        ? 'w-3.5 bg-sky-600/70 hover:bg-sky-500'
+                        : 'w-2 bg-slate-700 hover:bg-slate-600'
                   }`}
                 />
               );

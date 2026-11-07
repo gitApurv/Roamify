@@ -1,8 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  generateGreatCircleRoute,
-  generateTripRouteFeatureCollection,
-} from './routeService';
+import { generateGreatCircleRoute, generateTripRouteFeatureCollection } from './routeService';
 import { Memory } from '../types';
 
 describe('routeService', () => {

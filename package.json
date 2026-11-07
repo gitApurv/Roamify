@@ -1,0 +1,12 @@
+{
+  "name": "roamify",
+  "private": true,
+  "description": "Roamify - Travel Memory Vault",
+  "scripts": {
+    "lint": "npm --prefix frontend run lint && mvn spotless:check -f backend/pom.xml",
+    "lint:fix": "npm --prefix frontend run lint:fix && mvn spotless:apply -f backend/pom.xml",
+    "format": "npm --prefix frontend run format && mvn spotless:apply -f backend/pom.xml",
+    "format:check": "npm --prefix frontend run format:check && mvn spotless:check -f backend/pom.xml",
+    "test": "npm --prefix frontend run build && mvn test -f backend/pom.xml"
+  }
+}

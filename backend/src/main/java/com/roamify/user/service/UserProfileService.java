@@ -3,11 +3,10 @@ package com.roamify.user.service;
 import com.roamify.user.dto.UpdateProfileRequest;
 import com.roamify.user.entity.UserProfile;
 import com.roamify.user.repository.UserProfileRepository;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.Instant;
 import java.util.UUID;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class UserProfileService {

@@ -1,7 +1,6 @@
 package com.roamify.user.dto;
 
 import com.roamify.user.entity.UserProfile;
-
 import java.time.Instant;
 import java.util.UUID;
 

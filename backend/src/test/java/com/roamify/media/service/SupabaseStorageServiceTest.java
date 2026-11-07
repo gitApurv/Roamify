@@ -8,6 +8,7 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import com.roamify.media.dto.StorageUploadResult;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,12 +20,12 @@ import org.springframework.web.client.RestClient;
 
 class SupabaseStorageServiceTest {
 
-    private final String supabaseUrl = "https://mock-supabase.test";
-    private final String serviceRoleKey = "mock-service-role-key";
-    private final String bucketName = "test-photos";
-
     private SupabaseStorageService storageService;
     private MockRestServiceServer mockServer;
+
+    private final String supabaseUrl = "https://example.supabase.co";
+    private final String serviceRoleKey = "secret-service-role-key";
+    private final String bucketName = "photos";
 
     @BeforeEach
     void setUp() {
@@ -41,23 +42,24 @@ class SupabaseStorageServiceTest {
                 "file",
                 "test-photo.jpg",
                 "image/jpeg",
-                new byte[]{1, 2, 3, 4}
-        );
+                new byte[] {1, 2, 3, 4});
 
         String expectedPath = userId + "/" + memoryId + "/test-photo.jpg";
         String expectedUploadUrl = supabaseUrl + "/storage/v1/object/" + bucketName + "/" + expectedPath;
         String expectedPublicUrl = supabaseUrl + "/storage/v1/object/public/" + bucketName + "/" + expectedPath;
 
-        mockServer.expect(requestTo(expectedUploadUrl))
+        mockServer
+                .expect(requestTo(expectedUploadUrl))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(header("Authorization", "Bearer " + serviceRoleKey))
                 .andExpect(header("apikey", serviceRoleKey))
                 .andExpect(header("Content-Type", "image/jpeg"))
                 .andRespond(withSuccess("{\"Key\":\"" + expectedPath + "\"}", MediaType.APPLICATION_JSON));
 
-        String publicUrl = storageService.uploadPhoto(userId, memoryId, file);
+        StorageUploadResult result = storageService.uploadPhoto(userId, memoryId, file);
 
-        assertThat(publicUrl).isEqualTo(expectedPublicUrl);
+        assertThat(result.publicUrl()).isEqualTo(expectedPublicUrl);
+        assertThat(result.storagePath()).isEqualTo(expectedPath);
         mockServer.verify();
     }
 
@@ -69,13 +71,13 @@ class SupabaseStorageServiceTest {
                 "file",
                 "fail.jpg",
                 "image/jpeg",
-                new byte[]{1, 2, 3}
-        );
+                new byte[] {1, 2, 3});
 
         String expectedPath = userId + "/" + memoryId + "/fail.jpg";
         String expectedUploadUrl = supabaseUrl + "/storage/v1/object/" + bucketName + "/" + expectedPath;
 
-        mockServer.expect(requestTo(expectedUploadUrl))
+        mockServer
+                .expect(requestTo(expectedUploadUrl))
                 .andExpect(method(HttpMethod.POST))
                 .andRespond(withServerError());
 
@@ -91,7 +93,8 @@ class SupabaseStorageServiceTest {
         String storagePath = "user-123/memory-456/photo.jpg";
         String expectedDeleteUrl = supabaseUrl + "/storage/v1/object/" + bucketName + "/" + storagePath;
 
-        mockServer.expect(requestTo(expectedDeleteUrl))
+        mockServer
+                .expect(requestTo(expectedDeleteUrl))
                 .andExpect(method(HttpMethod.DELETE))
                 .andExpect(header("Authorization", "Bearer " + serviceRoleKey))
                 .andExpect(header("apikey", serviceRoleKey))

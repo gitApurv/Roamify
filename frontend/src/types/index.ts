@@ -1,22 +1,34 @@
-export type TransportMode = 'FLIGHT' | 'TRAIN' | 'CAR' | 'BOAT' | 'HIKE' | 'WALK' | 'OTHER';
+export interface UserProfile {
+  id: string;
+  email: string;
+  fullName: string;
+  avatarUrl?: string | null;
+  homeCountry?: string | null;
+  preferredCurrency: string;
+  createdAt: string;
+  updatedAt: string;
+}
 
 export interface Trip {
   id: string;
   userId: string;
-  title: string;
-  description?: string;
-  startDate?: string;
-  endDate?: string;
-  coverImageUrl?: string;
+  name: string;
+  description?: string | null;
+  startDate: string;
+  endDate?: string | null;
+  coverPhotoUrl?: string | null;
+  isPublic: boolean;
+  memoriesCount: number;
   createdAt: string;
+  updatedAt: string;
 }
 
 export interface MemoryPhoto {
   id: string;
-  memoryId: string;
   storagePath: string;
   publicUrl: string;
-  caption?: string;
+  caption?: string | null;
+  displayOrder: number;
   createdAt: string;
 }
 
@@ -25,21 +37,28 @@ export interface Memory {
   userId: string;
   tripId?: string | null;
   title: string;
-  story?: string;
-  visitedAt: string;
+  story?: string | null;
   latitude: number;
   longitude: number;
-  locationName?: string;
-  country?: string;
-  transportMode?: TransportMode;
-  sequenceOrder?: number;
-  photos?: MemoryPhoto[];
+  locationName?: string | null;
+  country?: string | null;
+  visitedAt: string;
+  sequenceOrder: number;
+  photos: MemoryPhoto[];
   createdAt: string;
+  updatedAt: string;
 }
 
 export interface FootprintStats {
-  countriesCount: number;
-  distinctCountries: string[];
-  totalMemories: number;
+  countriesVisitedCount: number;
+  countries: string[];
   totalDistanceKm: number;
+  totalDistanceMiles: number;
+  totalTrips: number;
+  totalMemories: number;
+}
+
+export interface Coordinates {
+  latitude: number;
+  longitude: number;
 }

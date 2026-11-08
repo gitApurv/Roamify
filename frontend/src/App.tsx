@@ -247,7 +247,7 @@ export default function App() {
         // Handled silently
       }
     },
-    [selectedTripId]
+    [memories, selectedTripId]
   );
 
   const handleNewTrip = useCallback(() => {

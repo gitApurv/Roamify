@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { LocateFixed, Loader2 } from 'lucide-react';
 import { Coordinates, Memory } from '../../types';
 import { syncMarkers } from './Markers';
 import { generateTripRouteFeatureCollection } from '../../services/routeService';
@@ -71,6 +72,105 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   useEffect(() => {
     onSelectMemoryRef.current = onSelectMemory;
   }, [onSelectMemory]);
+
+  const [isLocating, setIsLocating] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
+  const userMarkerRef = useRef<maplibregl.Marker | null>(null);
+
+  // Auto-dismiss geolocation error after 6 seconds
+  useEffect(() => {
+    if (!locationError) return;
+    const timer = setTimeout(() => {
+      setLocationError(null);
+    }, 6000);
+    return () => clearTimeout(timer);
+  }, [locationError]);
+
+  // Clean up user beacon on unmount
+  useEffect(() => {
+    return () => {
+      if (userMarkerRef.current) {
+        userMarkerRef.current.remove();
+        userMarkerRef.current = null;
+      }
+    };
+  }, []);
+
+  const handleLocateCurrentLocation = () => {
+    if (!navigator.geolocation) {
+      setLocationError('Geolocation is not supported by your browser.');
+      return;
+    }
+
+    setIsLocating(true);
+    setLocationError(null);
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setIsLocating(false);
+        const { latitude, longitude } = position.coords;
+        const map = mapInstanceRef.current;
+        if (!map) return;
+
+        // Smooth camera swoop to user position
+        map.flyTo({
+          center: [longitude, latitude],
+          zoom: 15,
+          duration: 1800,
+          essential: true,
+        });
+
+        // Clean up previous radar beacon if any
+        if (userMarkerRef.current) {
+          userMarkerRef.current.remove();
+          userMarkerRef.current = null;
+        }
+
+        // Create interactive radar beacon
+        const beaconEl = document.createElement('div');
+        beaconEl.className =
+          'group relative flex items-center justify-center cursor-pointer select-none';
+        beaconEl.setAttribute('data-testid', 'radar-beacon');
+        beaconEl.setAttribute('role', 'button');
+        beaconEl.setAttribute('aria-label', 'Record memory at current location');
+        beaconEl.setAttribute('title', 'Click to record memory here');
+        beaconEl.innerHTML = `
+          <div class="relative flex items-center justify-center">
+            <span class="absolute h-10 w-10 animate-ping rounded-full bg-sky-400/40 opacity-75"></span>
+            <span class="relative flex h-5 w-5 items-center justify-center rounded-full border-2 border-white bg-sky-500 shadow-lg">
+              <span class="h-2 w-2 rounded-full bg-white"></span>
+            </span>
+          </div>
+        `;
+
+        beaconEl.addEventListener('click', (e) => {
+          e.stopPropagation();
+          onDoubleTapRef.current?.({ latitude, longitude });
+        });
+
+        const marker = new maplibregl.Marker({ element: beaconEl, anchor: 'center' })
+          .setLngLat([longitude, latitude])
+          .addTo(map);
+
+        userMarkerRef.current = marker;
+      },
+      (error) => {
+        setIsLocating(false);
+        if (error.code === 1) {
+          setLocationError('Location access denied. Please enable location permissions in your browser.');
+        } else if (error.code === 2) {
+          setLocationError('Unable to retrieve location. Please check your network or GPS connection.');
+        } else {
+          setLocationError('Location request timed out. Please try again.');
+        }
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 0,
+      }
+    );
+  };
 
   useEffect(() => {
     if (!mapContainerRef.current || mapInstanceRef.current) return;
@@ -316,11 +416,40 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   }, [reliveStop, reliveNextStop, reliveSpeedMultiplier]);
 
   return (
-    <div
-      ref={mapContainerRef}
-      data-testid="world-map-container"
-      className={`relative h-full w-full overflow-hidden ${className}`}
-    />
+    <div className={`relative h-full w-full overflow-hidden ${className}`}>
+      <div
+        ref={mapContainerRef}
+        data-testid="world-map-container"
+        className="h-full w-full"
+      />
+
+      {/* Floating Geolocation & Quick Action (Bottom Right) */}
+      <div className="pointer-events-none absolute bottom-6 right-4 z-10 flex flex-col items-end gap-2">
+        {locationError && (
+          <div
+            role="alert"
+            className="pointer-events-auto max-w-xs animate-in fade-in slide-in-from-bottom-2 rounded-xl border border-rose-500/30 bg-slate-900/95 px-3 py-2 text-xs text-rose-300 shadow-xl backdrop-blur-md"
+          >
+            {locationError}
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={handleLocateCurrentLocation}
+          disabled={isLocating}
+          aria-label="Go to current location"
+          title="Go to current location"
+          className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-xl border border-slate-700/80 bg-slate-900/90 text-sky-400 shadow-xl backdrop-blur-md transition-all hover:border-sky-500/50 hover:bg-slate-800 hover:text-sky-300 active:scale-95 disabled:opacity-60"
+        >
+          {isLocating ? (
+            <Loader2 className="h-5 w-5 animate-spin text-sky-400" />
+          ) : (
+            <LocateFixed className="h-5 w-5" />
+          )}
+        </button>
+      </div>
+    </div>
   );
 };
 

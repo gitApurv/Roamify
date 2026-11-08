@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { WorldMap } from './WorldMap';
 import maplibregl from 'maplibre-gl';
 
@@ -8,13 +8,34 @@ let mockSources: Record<string, any> = {};
 let mockLayers: Record<string, any> = {};
 
 vi.mock('maplibre-gl', () => {
+  let currentMarkerElement: HTMLElement | null = null;
+
   const mockMarkerInstance = {
     setLngLat: vi.fn().mockReturnThis(),
-    addTo: vi.fn().mockReturnThis(),
-    remove: vi.fn(),
+    addTo: vi.fn().mockImplementation((map: any) => {
+      if (currentMarkerElement) {
+        if (map?.getContainer && map.getContainer()) {
+          map.getContainer().appendChild(currentMarkerElement);
+        } else {
+          document.body.appendChild(currentMarkerElement);
+        }
+      }
+      return mockMarkerInstance;
+    }),
+    remove: vi.fn().mockImplementation(() => {
+      if (currentMarkerElement && currentMarkerElement.parentNode) {
+        currentMarkerElement.parentNode.removeChild(currentMarkerElement);
+      }
+    }),
   };
 
+  const createMarker = vi.fn((options?: { element?: HTMLElement }) => {
+    currentMarkerElement = options?.element ?? null;
+    return mockMarkerInstance;
+  });
+
   const mockMapInstance = {
+    getContainer: vi.fn(() => document.body),
     on: vi.fn((event: string, handler: (e: any) => void) => {
       mockEventHandlers[event] = handler;
     }),
@@ -59,11 +80,11 @@ vi.mock('maplibre-gl', () => {
     default: {
       Map: vi.fn(() => mockMapInstance),
       NavigationControl: vi.fn(),
-      Marker: vi.fn(() => mockMarkerInstance),
+      Marker: createMarker,
     },
     Map: vi.fn(() => mockMapInstance),
     NavigationControl: vi.fn(),
-    Marker: vi.fn(() => mockMarkerInstance),
+    Marker: createMarker,
   };
 });
 
@@ -249,5 +270,85 @@ describe('WorldMap Component', () => {
       'visited-countries-fill',
       ['==', ['literal', false], true]
     );
+  });
+
+  it('renders "Go to current location" button and flies camera to user coordinates on click', async () => {
+    const mockGetCurrentPosition = vi.fn().mockImplementation((success) => {
+      success({
+        coords: {
+          latitude: 28.6139,
+          longitude: 77.209,
+          accuracy: 10,
+        },
+      });
+    });
+
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      geolocation: { getCurrentPosition: mockGetCurrentPosition },
+    });
+
+    render(<WorldMap />);
+    const locateBtn = screen.getByRole('button', { name: /go to current location/i });
+    expect(locateBtn).toBeInTheDocument();
+
+    fireEvent.click(locateBtn);
+    expect(mockGetCurrentPosition).toHaveBeenCalled();
+
+    const mapInstance = (maplibregl.Map as any).mock.results[0].value;
+    expect(mapInstance.flyTo).toHaveBeenCalledWith(
+      expect.objectContaining({
+        center: [77.209, 28.6139],
+        zoom: 15,
+      })
+    );
+  });
+
+  it('displays user-friendly notification when geolocation is denied or fails', async () => {
+    const mockGetCurrentPosition = vi.fn().mockImplementation((_success, error) => {
+      error({ code: 1, message: 'User denied Geolocation' });
+    });
+
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      geolocation: { getCurrentPosition: mockGetCurrentPosition },
+    });
+
+    render(<WorldMap />);
+    const locateBtn = screen.getByRole('button', { name: /go to current location/i });
+    fireEvent.click(locateBtn);
+
+    expect(await screen.findByText(/location access denied/i)).toBeInTheDocument();
+  });
+
+  it('places interactive radar beacon that triggers onDoubleTap when clicked', async () => {
+    const onDoubleTap = vi.fn();
+    const mockGetCurrentPosition = vi.fn().mockImplementation((success) => {
+      success({
+        coords: {
+          latitude: 25.3752,
+          longitude: 81.324,
+          accuracy: 5,
+        },
+      });
+    });
+
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      geolocation: { getCurrentPosition: mockGetCurrentPosition },
+    });
+
+    render(<WorldMap onDoubleTap={onDoubleTap} />);
+    const locateBtn = screen.getByRole('button', { name: /go to current location/i });
+    fireEvent.click(locateBtn);
+
+    const beacon = await screen.findByTestId('radar-beacon');
+    expect(beacon).toBeInTheDocument();
+
+    fireEvent.click(beacon);
+    expect(onDoubleTap).toHaveBeenCalledWith({
+      latitude: 25.3752,
+      longitude: 81.324,
+    });
   });
 });

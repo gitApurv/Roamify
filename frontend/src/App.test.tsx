@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import App from './App';
 import apiClient from './services/apiClient';
 
@@ -620,5 +620,52 @@ describe('App Component', () => {
     fireEvent.click(exportBtn);
 
     expect(exportSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('centers map on current location and opens memory capture modal when clicking radar beacon', async () => {
+    vi.spyOn(apiClient, 'getHealth').mockResolvedValue({ status: 'UP' });
+    vi.spyOn(apiClient, 'getTrips').mockResolvedValue([]);
+    vi.spyOn(apiClient, 'getFootprintStats').mockResolvedValue({
+      countriesVisitedCount: 0,
+      countries: [],
+      totalDistanceKm: 0,
+      totalDistanceMiles: 0,
+      totalTrips: 0,
+      totalMemories: 0,
+    });
+    vi.spyOn(apiClient, 'getProfile').mockRejectedValue(new Error('Unauthenticated'));
+
+    const mockGetCurrentPosition = vi.fn().mockImplementation((success) => {
+      success({
+        coords: {
+          latitude: 28.6139,
+          longitude: 77.209,
+          accuracy: 10,
+        },
+      });
+    });
+
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      geolocation: { getCurrentPosition: mockGetCurrentPosition },
+    });
+
+    render(<App />);
+
+    // Locate and click the Geolocation button
+    const locateBtn = screen.getByRole('button', { name: /go to current location/i });
+    expect(locateBtn).toBeInTheDocument();
+    fireEvent.click(locateBtn);
+
+    // Verify the radar beacon marker is placed on the map
+    const beacon = await screen.findByTestId('radar-beacon');
+    expect(beacon).toBeInTheDocument();
+
+    // Clicking the radar beacon triggers memory capture at that location
+    fireEvent.click(beacon);
+
+    // Modal opens with coordinates
+    expect(await screen.findByRole('heading', { name: /capture travel memory/i })).toBeInTheDocument();
+    expect(screen.getByText(/pinned at 28.6139°, 77.2090°/i)).toBeInTheDocument();
   });
 });

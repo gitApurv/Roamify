@@ -42,6 +42,11 @@ vi.mock('maplibre-gl', () => {
     addLayer: vi.fn((layer: any) => {
       mockLayers[layer.id] = layer;
     }),
+    setFilter: vi.fn((id: string, filter: any) => {
+      if (mockLayers[id]) {
+        mockLayers[id].filter = filter;
+      }
+    }),
     removeLayer: vi.fn((id: string) => {
       delete mockLayers[id];
     }),
@@ -205,6 +210,44 @@ describe('WorldMap Component', () => {
         zoom: 14,
         pitch: 45,
       })
+    );
+  });
+
+  it('adds visited countries GeoJSON source and fill/outline layers with matching filter', () => {
+    const visitedCountries = ['Japan', 'France', 'Norway'];
+    render(<WorldMap visitedCountries={visitedCountries} />);
+
+    // Check source added
+    expect(mockSources['visited-countries-source']).toBeDefined();
+
+    // Check layers added
+    expect(mockLayers['visited-countries-fill']).toBeDefined();
+    expect(mockLayers['visited-countries-fill'].type).toBe('fill');
+    expect(mockLayers['visited-countries-fill'].paint['fill-color']).toBeDefined();
+    expect(mockLayers['visited-countries-fill'].paint['fill-opacity']).toBeGreaterThan(0);
+
+    expect(mockLayers['visited-countries-outline']).toBeDefined();
+    expect(mockLayers['visited-countries-outline'].type).toBe('line');
+
+    // Check filter applied
+    const mapInstance = (maplibregl.Map as any).mock.results[0].value;
+    expect(mapInstance.setFilter).toHaveBeenCalledWith(
+      'visited-countries-fill',
+      expect.arrayContaining(['any'])
+    );
+    expect(mapInstance.setFilter).toHaveBeenCalledWith(
+      'visited-countries-outline',
+      expect.arrayContaining(['any'])
+    );
+  });
+
+  it('updates layer filter when visited countries list is empty', () => {
+    render(<WorldMap visitedCountries={[]} />);
+
+    const mapInstance = (maplibregl.Map as any).mock.results[0].value;
+    expect(mapInstance.setFilter).toHaveBeenCalledWith(
+      'visited-countries-fill',
+      ['==', ['literal', false], true]
     );
   });
 });

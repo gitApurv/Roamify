@@ -8,6 +8,7 @@ import { generateTripRouteFeatureCollection } from '../../services/routeService'
 export interface WorldMapProps {
   onDoubleTap?: (coords: Coordinates) => void;
   memories?: Memory[];
+  visitedCountries?: string[];
   onSelectMemory?: (memory: Memory) => void;
   className?: string;
   initialCenter?: [number, number]; // [longitude, latitude]
@@ -37,6 +38,8 @@ export function calculateBearing(
 }
 
 export const CARTO_VOYAGER_STYLE = 'https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json';
+export const WORLD_COUNTRIES_GEOJSON_URL =
+  'https://raw.githubusercontent.com/datasets/geo-countries/master/data/countries.geojson';
 
 const DEFAULT_CENTER: [number, number] = [13.405, 20];
 const DEFAULT_ZOOM = 2;
@@ -44,6 +47,7 @@ const DEFAULT_ZOOM = 2;
 export const WorldMap: React.FC<WorldMapProps> = ({
   onDoubleTap,
   memories = [],
+  visitedCountries = [],
   onSelectMemory,
   className = '',
   initialCenter = DEFAULT_CENTER,
@@ -200,6 +204,89 @@ export const WorldMap: React.FC<WorldMapProps> = ({
       cleanupMarkers();
     };
   }, [mapReady, memories]);
+
+  // Sync Visited Countries Scratch Map Polygon Highlight
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map || !mapReady) return;
+
+    const sourceId = 'visited-countries-source';
+    const fillLayerId = 'visited-countries-fill';
+    const outlineLayerId = 'visited-countries-outline';
+
+    if (!map.getSource(sourceId)) {
+      map.addSource(sourceId, {
+        type: 'geojson',
+        data: WORLD_COUNTRIES_GEOJSON_URL,
+      });
+    }
+
+    if (!map.getLayer(fillLayerId)) {
+      map.addLayer(
+        {
+          id: fillLayerId,
+          type: 'fill',
+          source: sourceId,
+          paint: {
+            'fill-color': '#0ea5e9',
+            'fill-opacity': 0.25,
+          },
+        },
+        map.getLayer('trip-route-casing') ? 'trip-route-casing' : undefined
+      );
+    }
+
+    if (!map.getLayer(outlineLayerId)) {
+      map.addLayer(
+        {
+          id: outlineLayerId,
+          type: 'line',
+          source: sourceId,
+          layout: {
+            'line-join': 'round',
+            'line-cap': 'round',
+          },
+          paint: {
+            'line-color': '#38bdf8',
+            'line-width': 1.5,
+            'line-opacity': 0.6,
+          },
+        },
+        map.getLayer('trip-route-casing') ? 'trip-route-casing' : undefined
+      );
+    }
+
+    // Determine normalized list of countries to highlight
+    const effectiveCountries =
+      visitedCountries && visitedCountries.length > 0
+        ? visitedCountries
+        : (Array.from(new Set(memories.map((m) => m.country).filter(Boolean))) as string[]);
+
+    const filter: maplibregl.FilterSpecification = (
+      effectiveCountries.length > 0
+        ? [
+            'any',
+            [
+              'in',
+              ['downcase', ['coalesce', ['get', 'name'], ['get', 'ADMIN'], '']],
+              ['literal', effectiveCountries.map((c) => c.toLowerCase())],
+            ],
+            [
+              'in',
+              ['downcase', ['coalesce', ['get', 'ISO_A2'], ['get', 'iso_a2'], '']],
+              ['literal', effectiveCountries.map((c) => c.toLowerCase())],
+            ],
+          ]
+        : ['==', ['literal', false], true]
+    ) as unknown as maplibregl.FilterSpecification;
+
+    if (map.getLayer(fillLayerId)) {
+      map.setFilter(fillLayerId, filter);
+    }
+    if (map.getLayer(outlineLayerId)) {
+      map.setFilter(outlineLayerId, filter);
+    }
+  }, [mapReady, visitedCountries, memories]);
 
   // Relive Mode Cinematic Camera Animation
   useEffect(() => {

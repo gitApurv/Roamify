@@ -332,6 +332,7 @@ export default function App() {
       <main className="relative flex-1 overflow-hidden">
         <WorldMap
           memories={memories}
+          visitedCountries={stats?.countries || []}
           onSelectMemory={setSelectedMemory}
           onDoubleTap={handleDoubleTap}
           reliveStop={isReliveActive ? reliveStops[reliveIndex] : null}

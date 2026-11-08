@@ -118,27 +118,50 @@ export const RelivePlayer: React.FC<RelivePlayerProps> = ({
             <SkipForward className="h-4 w-4" />
           </button>
 
-          {/* Timeline Scrubber Indicator */}
-          <div className="flex items-center gap-1.5 px-3">
-            {stops.map((stop, index) => {
-              const isPassed = index <= currentIndex;
-              const isCurrent = index === currentIndex;
-              return (
-                <button
-                  key={stop.id || index}
-                  type="button"
-                  title={`${index + 1}. ${stop.title}`}
-                  onClick={() => onStopChange(index)}
-                  className={`h-2 rounded-full transition-all ${
-                    isCurrent
-                      ? 'w-7 bg-sky-400 shadow-sm shadow-sky-400/50'
-                      : isPassed
-                        ? 'w-3.5 bg-sky-600/70 hover:bg-sky-500'
-                        : 'w-2 bg-slate-700 hover:bg-slate-600'
-                  }`}
-                />
-              );
-            })}
+          {/* Timeline Scrubber Control & Progress */}
+          <div className="flex flex-col gap-1 px-3 sm:min-w-[190px]">
+            <div className="flex items-center justify-between text-[11px] font-medium text-slate-300">
+              <span data-testid="scrubber-stop-indicator" className="font-semibold text-sky-400">
+                Stop {currentIndex + 1} of {stops.length}
+              </span>
+              <span className="max-w-[110px] truncate text-slate-400">{currentStop.title}</span>
+            </div>
+
+            <div className="relative flex items-center">
+              <input
+                type="range"
+                min={0}
+                max={Math.max(stops.length - 1, 0)}
+                value={currentIndex}
+                onChange={(e) => onStopChange(Number(e.target.value))}
+                aria-label="Timeline scrubber"
+                className="h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-slate-700 accent-sky-400 transition hover:bg-slate-600 focus:outline-none"
+              />
+            </div>
+
+            {/* Quick-jump stop dots */}
+            <div className="flex items-center justify-between px-0.5 pt-0.5">
+              {stops.map((stop, index) => {
+                const isPassed = index <= currentIndex;
+                const isCurrent = index === currentIndex;
+                return (
+                  <button
+                    key={stop.id || index}
+                    type="button"
+                    title={`${index + 1}. ${stop.title}`}
+                    onClick={() => onStopChange(index)}
+                    aria-label={`Jump to stop ${index + 1}: ${stop.title}`}
+                    className={`h-1.5 rounded-full transition-all ${
+                      isCurrent
+                        ? 'w-4 bg-sky-400 shadow-sm shadow-sky-400/50'
+                        : isPassed
+                          ? 'w-2 bg-sky-600/70 hover:bg-sky-500'
+                          : 'w-1.5 bg-slate-700 hover:bg-slate-600'
+                    }`}
+                  />
+                );
+              })}
+            </div>
           </div>
 
           <div className="h-6 w-px bg-slate-800" />

@@ -163,7 +163,7 @@ describe('App Component', () => {
     fireEvent.click(screen.getByRole('button', { name: /relive journey/i }));
 
     // Should display StoryCard for Stop 1 (Florence Duomo)
-    expect(screen.getByText('Florence Duomo')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Florence Duomo' })).toBeInTheDocument();
     expect(screen.getByText(/climbed the dome at sunset/i)).toBeInTheDocument();
 
     // Click next stop in RelivePlayer
@@ -171,7 +171,7 @@ describe('App Component', () => {
     fireEvent.click(nextBtn);
 
     // Should now display StoryCard for Stop 2 (Venice Canals)
-    expect(screen.getByText('Venice Canals')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Venice Canals' })).toBeInTheDocument();
     expect(screen.getByText(/gondola ride through silent waterways/i)).toBeInTheDocument();
 
     // Click exit relive button

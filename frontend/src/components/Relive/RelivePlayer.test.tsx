@@ -146,7 +146,7 @@ describe('RelivePlayer Component', () => {
       />
     );
 
-    expect(screen.getByText('Rome Colosseum')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Rome Colosseum' })).toBeInTheDocument();
     const nextBtn = screen.getByRole('button', { name: /next stop/i });
     expect(nextBtn).toBeDisabled();
   });
@@ -168,5 +168,43 @@ describe('RelivePlayer Component', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /speed: 1x/i }));
     expect(onSpeedChange).toHaveBeenCalledWith(1.5);
+  });
+
+  it('renders interactive timeline scrubber slider with correct min, max, and value', () => {
+    render(
+      <RelivePlayer
+        stops={mockStops}
+        currentIndex={1}
+        onStopChange={vi.fn()}
+        isPlaying={false}
+        onTogglePlay={vi.fn()}
+        onClose={vi.fn()}
+      />
+    );
+
+    const slider = screen.getByRole('slider', { name: /timeline scrubber/i });
+    expect(slider).toBeInTheDocument();
+    expect(slider).toHaveAttribute('min', '0');
+    expect(slider).toHaveAttribute('max', '2');
+    expect(slider).toHaveValue('1');
+    expect(screen.getByTestId('scrubber-stop-indicator')).toHaveTextContent('Stop 2 of 3');
+  });
+
+  it('invokes onStopChange when scrubber slider is changed', () => {
+    const onStopChange = vi.fn();
+    render(
+      <RelivePlayer
+        stops={mockStops}
+        currentIndex={0}
+        onStopChange={onStopChange}
+        isPlaying={false}
+        onTogglePlay={vi.fn()}
+        onClose={vi.fn()}
+      />
+    );
+
+    const slider = screen.getByRole('slider', { name: /timeline scrubber/i });
+    fireEvent.change(slider, { target: { value: '2' } });
+    expect(onStopChange).toHaveBeenCalledWith(2);
   });
 });

@@ -2,8 +2,12 @@ export interface UserProfile {
   id: string;
   email: string;
   fullName: string;
+  displayName?: string | null;
+  bio?: string | null;
   avatarUrl?: string | null;
   homeCountry?: string | null;
+  homeCity?: string | null;
+  preferredUnit?: 'km' | 'mi' | string | null;
   preferredCurrency: string;
   createdAt: string;
   updatedAt: string;

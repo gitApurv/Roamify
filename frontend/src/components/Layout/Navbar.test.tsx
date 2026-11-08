@@ -95,4 +95,20 @@ describe('Navbar Component', () => {
     fireEvent.click(signOutBtn);
     expect(onSignOut).toHaveBeenCalledTimes(1);
   });
+
+  it('triggers onOpenProfile when clicking user avatar / name button', () => {
+    const onOpenProfile = vi.fn();
+    const mockUser = {
+      id: 'usr-123',
+      email: 'traveler@roamify.app',
+      user_metadata: { full_name: 'Explorer Alex' },
+    };
+
+    render(<Navbar user={mockUser} onOpenProfile={onOpenProfile} />);
+
+    const profileBtn = screen.getByRole('button', { name: /open profile settings/i });
+    expect(profileBtn).toBeInTheDocument();
+    fireEvent.click(profileBtn);
+    expect(onOpenProfile).toHaveBeenCalledTimes(1);
+  });
 });

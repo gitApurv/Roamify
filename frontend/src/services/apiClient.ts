@@ -34,9 +34,13 @@ export interface UpdateMemoryRequest {
 }
 
 export interface UpdateProfileRequest {
+  displayName?: string;
   fullName?: string;
+  bio?: string;
   avatarUrl?: string;
   homeCountry?: string;
+  homeCity?: string;
+  preferredUnit?: string;
   preferredCurrency?: string;
 }
 

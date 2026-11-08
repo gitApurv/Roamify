@@ -5,10 +5,26 @@ import { FootprintStats } from '../../types';
 export interface FootprintHUDProps {
   stats: FootprintStats | null;
   loading?: boolean;
+  unit?: 'km' | 'mi';
+  onToggleUnit?: () => void;
 }
 
-export const FootprintHUD: React.FC<FootprintHUDProps> = ({ stats, loading = false }) => {
-  const [showMiles, setShowMiles] = useState(false);
+export const FootprintHUD: React.FC<FootprintHUDProps> = ({
+  stats,
+  loading = false,
+  unit,
+  onToggleUnit,
+}) => {
+  const [internalShowMiles, setInternalShowMiles] = useState(false);
+  const showMiles = unit !== undefined ? unit === 'mi' : internalShowMiles;
+
+  const handleToggle = () => {
+    if (onToggleUnit) {
+      onToggleUnit();
+    } else {
+      setInternalShowMiles((prev) => !prev);
+    }
+  };
 
   if (loading && !stats) {
     return (
@@ -61,7 +77,7 @@ export const FootprintHUD: React.FC<FootprintHUDProps> = ({ stats, loading = fal
       <div className="flex items-center gap-2.5">
         <button
           type="button"
-          onClick={() => setShowMiles(!showMiles)}
+          onClick={handleToggle}
           title="Click to toggle km / mi"
           className="flex h-9 w-9 items-center justify-center rounded-xl border border-sky-500/30 bg-sky-500/10 text-sky-400 transition hover:bg-sky-500/20"
         >

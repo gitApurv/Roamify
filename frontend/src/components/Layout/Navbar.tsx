@@ -13,6 +13,7 @@ export interface NavbarProps {
   user?: { email?: string; id?: string; user_metadata?: { full_name?: string } } | null;
   onOpenAuth?: () => void;
   onSignOut?: () => void;
+  onOpenProfile?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -26,6 +27,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   user = null,
   onOpenAuth,
   onSignOut,
+  onOpenProfile,
 }) => {
   const displayName =
     user?.user_metadata?.full_name ||
@@ -124,7 +126,12 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
         ) : (
           <div className="flex items-center gap-2 pl-1">
-            <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={onOpenProfile}
+              aria-label="Open profile settings"
+              className="flex items-center gap-1.5 rounded-lg p-1 transition hover:bg-slate-800/80 active:scale-95"
+            >
               {userProfile?.avatarUrl ? (
                 <img
                   src={userProfile.avatarUrl}
@@ -148,7 +155,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   {displayName}
                 </span>
               )}
-            </div>
+            </button>
 
             <button
               onClick={onSignOut}

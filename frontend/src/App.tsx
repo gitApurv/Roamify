@@ -9,7 +9,12 @@ import AuthModal from './components/Auth/AuthModal';
 import CreateTripModal from './components/Trip/CreateTripModal';
 import MemoryInspectionCard from './components/Memory/MemoryInspectionCard';
 import EditMemoryModal from './components/Memory/EditMemoryModal';
-import apiClient, { CreateTripRequest, UpdateMemoryRequest } from './services/apiClient';
+import ProfileSettingsModal from './components/Profile/ProfileSettingsModal';
+import apiClient, {
+  CreateTripRequest,
+  UpdateMemoryRequest,
+  UpdateProfileRequest,
+} from './services/apiClient';
 import { supabase, signOut as supabaseSignOut } from './services/supabaseClient';
 import { Coordinates, FootprintStats, Memory, Trip, UserProfile } from './types';
 import { Sparkles, MapPin } from 'lucide-react';
@@ -36,6 +41,9 @@ export default function App() {
 
   // Edit Memory Modal State
   const [editingMemory, setEditingMemory] = useState<Memory | null>(null);
+
+  // Profile Settings Modal State
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
 
   // Relive Cinematic Playback State
   const [isReliveActive, setIsReliveActive] = useState(false);
@@ -276,6 +284,22 @@ export default function App() {
     [selectedTripId]
   );
 
+  const handleSaveProfile = useCallback(async (data: UpdateProfileRequest) => {
+    const updated = await apiClient.updateProfile(data);
+    setUserProfile(updated);
+  }, []);
+
+  const handleToggleUnit = useCallback(async () => {
+    const currentUnit = (userProfile?.preferredUnit as 'km' | 'mi') || 'km';
+    const nextUnit: 'km' | 'mi' = currentUnit === 'mi' ? 'km' : 'mi';
+    setUserProfile((prev) => (prev ? { ...prev, preferredUnit: nextUnit } : null));
+    try {
+      await apiClient.updateProfile({ preferredUnit: nextUnit });
+    } catch {
+      // Handled silently
+    }
+  }, [userProfile?.preferredUnit]);
+
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-slate-950 font-sans text-slate-100 antialiased">
       {/* Shell Navbar */}
@@ -290,6 +314,7 @@ export default function App() {
         user={user}
         onOpenAuth={() => setIsAuthModalOpen(true)}
         onSignOut={handleSignOut}
+        onOpenProfile={() => setIsProfileModalOpen(true)}
       />
 
       {/* Main Interactive Map Viewport */}
@@ -307,7 +332,12 @@ export default function App() {
         {!isReliveActive && (
           <div className="pointer-events-none absolute left-4 top-4 z-10">
             <div className="pointer-events-auto">
-              <FootprintHUD stats={stats} loading={loadingStats} />
+              <FootprintHUD
+                stats={stats}
+                loading={loadingStats}
+                unit={(userProfile?.preferredUnit as 'km' | 'mi') || 'km'}
+                onToggleUnit={handleToggleUnit}
+              />
             </div>
           </div>
         )}
@@ -397,6 +427,15 @@ export default function App() {
           memory={editingMemory}
           onClose={() => setEditingMemory(null)}
           onSave={handleSaveEditMemory}
+        />
+
+        {/* Profile Settings Modal */}
+        <ProfileSettingsModal
+          key={userProfile?.id || 'profile'}
+          isOpen={isProfileModalOpen}
+          profile={userProfile}
+          onClose={() => setIsProfileModalOpen(false)}
+          onSave={handleSaveProfile}
         />
       </main>
     </div>

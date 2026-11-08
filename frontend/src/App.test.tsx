@@ -312,4 +312,77 @@ describe('App Component', () => {
       expect(screen.queryByText('Tokyo Skytree Visit')).not.toBeInTheDocument();
     });
   });
+
+  it('opens ProfileSettingsModal on user avatar click and updates profile', async () => {
+    vi.spyOn(apiClient, 'getHealth').mockResolvedValue({ status: 'UP' });
+    vi.spyOn(apiClient, 'getTrips').mockResolvedValue([]);
+    vi.spyOn(apiClient, 'getMemories').mockResolvedValue([]);
+    vi.spyOn(apiClient, 'getFootprintStats').mockResolvedValue({
+      countriesVisitedCount: 0,
+      countries: [],
+      totalDistanceKm: 1000,
+      totalDistanceMiles: 621.4,
+      totalTrips: 0,
+      totalMemories: 0,
+    });
+    vi.spyOn(apiClient, 'getProfile').mockResolvedValue({
+      id: 'u-1',
+      email: 'alex@example.com',
+      fullName: 'Alex Traveler',
+      preferredCurrency: 'USD',
+      preferredUnit: 'km',
+      createdAt: '2026-01-01T00:00:00Z',
+      updatedAt: '2026-01-01T00:00:00Z',
+    });
+
+    const updateProfileSpy = vi.spyOn(apiClient, 'updateProfile').mockResolvedValue({
+      id: 'u-1',
+      email: 'alex@example.com',
+      fullName: 'Alex Explorer',
+      preferredCurrency: 'USD',
+      preferredUnit: 'mi',
+      createdAt: '2026-01-01T00:00:00Z',
+      updatedAt: '2026-01-01T00:00:00Z',
+    });
+
+    const { supabase } = await import('./services/supabaseClient');
+    vi.spyOn(supabase.auth, 'onAuthStateChange').mockImplementation((callback: any) => {
+      callback('SIGNED_IN', {
+        user: {
+          id: 'u-1',
+          email: 'alex@example.com',
+          user_metadata: { full_name: 'Alex Traveler' },
+        },
+        access_token: 'fake-jwt',
+      });
+      return { data: { subscription: { unsubscribe: vi.fn() } } } as any;
+    });
+
+    const { fireEvent } = await import('@testing-library/react');
+    render(<App />);
+
+    const profileBtn = await screen.findByRole('button', { name: /open profile settings/i });
+    fireEvent.click(profileBtn);
+
+    expect(screen.getByRole('heading', { name: /profile settings/i })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/display name/i), {
+      target: { value: 'Alex Explorer' },
+    });
+    fireEvent.change(screen.getByLabelText(/distance unit/i), {
+      target: { value: 'mi' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /save profile/i }));
+
+    await waitFor(() => {
+      expect(updateProfileSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          displayName: 'Alex Explorer',
+          preferredUnit: 'mi',
+        })
+      );
+      expect(screen.queryByRole('heading', { name: /profile settings/i })).not.toBeInTheDocument();
+    });
+  });
 });

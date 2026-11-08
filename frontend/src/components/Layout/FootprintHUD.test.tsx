@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { FootprintHUD } from './FootprintHUD';
 import { FootprintStats } from '../../types';
@@ -37,5 +37,16 @@ describe('FootprintHUD Component', () => {
 
     fireEvent.click(toggleButton);
     expect(screen.getByTestId('hud-distance')).toHaveTextContent('14,250.5 km');
+  });
+
+  it('respects controlled unit prop and calls onToggleUnit when clicked', () => {
+    const onToggleUnit = vi.fn();
+    render(<FootprintHUD stats={mockStats} unit="mi" onToggleUnit={onToggleUnit} />);
+
+    expect(screen.getByTestId('hud-distance')).toHaveTextContent('8,854.8 mi');
+
+    const toggleButton = screen.getByTitle(/click to toggle km \/ mi/i);
+    fireEvent.click(toggleButton);
+    expect(onToggleUnit).toHaveBeenCalledTimes(1);
   });
 });

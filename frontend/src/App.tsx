@@ -221,7 +221,11 @@ export default function App() {
       formData.append('visitedAt', data.visitedAt);
 
       if (data.story) formData.append('story', data.story);
-      if (data.tripId) formData.append('tripId', data.tripId);
+      if (data.tripId) {
+        formData.append('tripId', data.tripId);
+        const tripMemoriesCount = memories.filter((m) => m.tripId === data.tripId).length;
+        formData.append('sequenceOrder', String(tripMemoriesCount));
+      }
       if (data.locationName) formData.append('locationName', data.locationName);
       if (data.country) formData.append('country', data.country);
       if (data.transportMode) formData.append('transportMode', data.transportMode);

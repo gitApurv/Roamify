@@ -88,20 +88,43 @@ export function syncMarkers(
 ): () => void {
   const activeMarkers: maplibregl.Marker[] = [];
 
-  // Sort memories by sequenceOrder if available
+  // Group trip memories by tripId to compute each trip's sequential 1-based stop numbering
+  const tripStopIndices = new Map<string, number>();
+  const tripMemoriesMap = new Map<string, Memory[]>();
+
+  memories.forEach((m) => {
+    if (m.tripId) {
+      const list = tripMemoriesMap.get(m.tripId) || [];
+      list.push(m);
+      tripMemoriesMap.set(m.tripId, list);
+    }
+  });
+
+  tripMemoriesMap.forEach((tripMemories) => {
+    tripMemories.sort((a, b) => {
+      const seqA = a.sequenceOrder ?? 0;
+      const seqB = b.sequenceOrder ?? 0;
+      if (seqA !== seqB) {
+        return seqA - seqB;
+      }
+      return new Date(a.visitedAt).getTime() - new Date(b.visitedAt).getTime();
+    });
+
+    tripMemories.forEach((mem, idx) => {
+      tripStopIndices.set(mem.id, idx + 1);
+    });
+  });
+
+  // Sort memories by sequenceOrder if available for deterministic render order
   const sorted = [...memories].sort((a, b) => {
     if (a.sequenceOrder !== b.sequenceOrder) {
-      return a.sequenceOrder - b.sequenceOrder;
+      return (a.sequenceOrder ?? 0) - (b.sequenceOrder ?? 0);
     }
     return new Date(a.visitedAt).getTime() - new Date(b.visitedAt).getTime();
   });
 
   sorted.forEach((memory) => {
-    const sequenceNumber = memory.tripId
-      ? memory.sequenceOrder != null
-        ? memory.sequenceOrder + 1
-        : undefined
-      : undefined;
+    const sequenceNumber = memory.tripId ? tripStopIndices.get(memory.id) : undefined;
     const el = createMarkerElement(memory, sequenceNumber, onSelect);
     const marker = new maplibregl.Marker({ element: el, anchor: 'bottom' })
       .setLngLat([memory.longitude, memory.latitude])

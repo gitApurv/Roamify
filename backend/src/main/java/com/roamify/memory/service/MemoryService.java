@@ -98,6 +98,15 @@ public class MemoryService {
             visitedAt = Instant.now();
         }
 
+        int sequenceOrder = 0;
+        if (request.sequenceOrder() != null) {
+            sequenceOrder = request.sequenceOrder();
+        } else if (tripId != null) {
+            List<Memory> existingTripMemories =
+                    memoryRepository.findAllByUserIdAndTripIdOrderBySequenceOrderAscVisitedAtAsc(userId, tripId);
+            sequenceOrder = existingTripMemories.size();
+        }
+
         Memory memory = new Memory(
                 null,
                 userId,
@@ -110,7 +119,7 @@ public class MemoryService {
                 request.locationName() != null ? request.locationName().trim() : null,
                 request.country() != null ? request.country().trim() : null,
                 request.transportMode() != null ? request.transportMode().trim() : null,
-                request.sequenceOrder() != null ? request.sequenceOrder() : 0,
+                sequenceOrder,
                 Instant.now());
 
         Memory savedMemory = memoryRepository.save(memory);

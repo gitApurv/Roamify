@@ -72,4 +72,33 @@ describe('Markers Component & Helpers', () => {
     const markerMock = (maplibregl.Marker as any).mock.results[0].value;
     expect(markerMock.remove).toHaveBeenCalledTimes(1);
   });
+
+  it('assigns sequential 1-based stop numbers for memories in a trip even if sequenceOrder is identical or 0', () => {
+    const mockMap = {} as any;
+    const memories: Memory[] = [
+      {
+        ...mockMemory,
+        id: 'mem-1',
+        tripId: 'trip-1',
+        sequenceOrder: 0,
+        visitedAt: '2026-05-01T10:00:00Z',
+      },
+      {
+        ...mockMemory,
+        id: 'mem-2',
+        tripId: 'trip-1',
+        sequenceOrder: 0,
+        visitedAt: '2026-05-02T10:00:00Z',
+      },
+    ];
+
+    syncMarkers(mockMap, memories);
+
+    expect(maplibregl.Marker).toHaveBeenCalledTimes(2);
+    const firstCallEl = (maplibregl.Marker as any).mock.calls[0][0].element;
+    const secondCallEl = (maplibregl.Marker as any).mock.calls[1][0].element;
+
+    expect(firstCallEl.textContent).toContain('1');
+    expect(secondCallEl.textContent).toContain('2');
+  });
 });

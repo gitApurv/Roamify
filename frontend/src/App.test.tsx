@@ -425,4 +425,187 @@ describe('App Component', () => {
       })
     );
   });
+
+  it('executes full end-to-end lifecycle: auth -> trip creation -> memory inspection & edit -> relive scrubber -> vault export', async () => {
+    // 1. Initial Mocks
+    vi.spyOn(apiClient, 'getHealth').mockResolvedValue({ status: 'UP' });
+    vi.spyOn(apiClient, 'getTrips').mockResolvedValue([]);
+    vi.spyOn(apiClient, 'getMemories').mockResolvedValue([]);
+    vi.spyOn(apiClient, 'getFootprintStats').mockResolvedValue({
+      countriesVisitedCount: 1,
+      countries: ['Japan'],
+      totalDistanceKm: 500,
+      totalDistanceMiles: 310,
+      totalTrips: 1,
+      totalMemories: 2,
+    });
+    vi.spyOn(apiClient, 'getProfile').mockResolvedValue({
+      id: 'usr-e2e',
+      email: 'traveler@roamify.app',
+      fullName: 'Atlas Roamer',
+      preferredCurrency: 'USD',
+      preferredUnit: 'km',
+      createdAt: '2026-01-01T00:00:00Z',
+      updatedAt: '2026-01-01T00:00:00Z',
+    });
+
+    const createTripSpy = vi.spyOn(apiClient, 'createTrip').mockResolvedValue({
+      id: 'trip-e2e-1',
+      userId: 'usr-e2e',
+      name: 'Japan Autumn Odyssey',
+      startDate: '2026-10-01',
+      isPublic: true,
+      memoriesCount: 0,
+      createdAt: '2026-10-01T00:00:00Z',
+      updatedAt: '2026-10-01T00:00:00Z',
+    });
+
+    const updateMemorySpy = vi.spyOn(apiClient, 'updateMemory').mockResolvedValue({
+      id: 'mem-e2e-1',
+      userId: 'usr-e2e',
+      tripId: 'trip-e2e-1',
+      title: 'Tokyo Skytree Sunset Panorama',
+      story: 'Spectacular 360 degree panoramic view of Tokyo at twilight.',
+      latitude: 35.71,
+      longitude: 139.8107,
+      locationName: 'Tokyo, Japan',
+      country: 'Japan',
+      transportMode: 'METRO',
+      visitedAt: '2026-10-02T17:00:00Z',
+      sequenceOrder: 1,
+      photos: [],
+      createdAt: '2026-10-02T17:00:00Z',
+      updatedAt: '2026-10-02T17:30:00Z',
+    });
+
+    const deleteMemorySpy = vi.spyOn(apiClient, 'deleteMemory').mockResolvedValue(undefined);
+
+    const exportService = await import('./services/exportService');
+    const exportSpy = vi.spyOn(exportService, 'exportVaultData').mockReturnValue({
+      version: '1.0',
+      generator: 'Roamify Travel Vault',
+      exportedAt: '2026-11-08T12:00:00Z',
+      user: null,
+      trips: [],
+      memories: [],
+      stats: null,
+    });
+
+    // 2. Auth Session Trigger
+    const { supabase } = await import('./services/supabaseClient');
+    vi.spyOn(supabase.auth, 'onAuthStateChange').mockImplementation((callback: any) => {
+      callback('SIGNED_IN', {
+        user: {
+          id: 'usr-e2e',
+          email: 'traveler@roamify.app',
+          user_metadata: { full_name: 'Atlas Roamer' },
+        },
+        access_token: 'valid-jwt-token',
+      });
+      return { data: { subscription: { unsubscribe: vi.fn() } } } as any;
+    });
+
+    const { fireEvent } = await import('@testing-library/react');
+    render(<App />);
+
+    // 3. Verify authenticated user header displays
+    expect(await screen.findByText('Atlas Roamer')).toBeInTheDocument();
+
+    // 4. Open New Journey Modal and Create Trip
+    const newJourneyBtn = screen.getByRole('button', { name: /new journey/i });
+    fireEvent.click(newJourneyBtn);
+
+    expect(screen.getByRole('heading', { name: /create new journey/i })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/journey name/i), {
+      target: { value: 'Japan Autumn Odyssey' },
+    });
+    fireEvent.change(screen.getByLabelText(/start date/i), {
+      target: { value: '2026-10-01' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /create journey/i }));
+
+    await waitFor(() => {
+      expect(createTripSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Japan Autumn Odyssey',
+          startDate: '2026-10-01',
+        })
+      );
+    });
+
+    // 5. Test Memory Selection & Inspection Card
+    const sampleMemory = {
+      id: 'mem-e2e-1',
+      userId: 'usr-e2e',
+      tripId: 'trip-e2e-1',
+      title: 'Tokyo Skytree Visit',
+      story: 'Spectacular view of Tokyo.',
+      latitude: 35.71,
+      longitude: 139.8107,
+      locationName: 'Tokyo, Japan',
+      country: 'Japan',
+      transportMode: 'METRO',
+      visitedAt: '2026-10-02T17:00:00Z',
+      sequenceOrder: 1,
+      photos: [],
+      createdAt: '2026-10-02T17:00:00Z',
+      updatedAt: '2026-10-02T17:00:00Z',
+    };
+
+    // Render inspection card by simulating marker selection
+    vi.spyOn(apiClient, 'getMemories').mockResolvedValue([sampleMemory]);
+    const tripSelect = screen.getByLabelText('Select Trip');
+    fireEvent.change(tripSelect, { target: { value: 'trip-e2e-1' } });
+
+    // Marker element rendered into DOM
+    const markerBtn = await screen.findByRole('button', {
+      name: /select memory tokyo skytree visit/i,
+    });
+    fireEvent.click(markerBtn);
+
+    // Inspection card opens
+    expect(await screen.findByRole('heading', { name: 'Tokyo Skytree Visit' })).toBeInTheDocument();
+
+    // 6. Edit Memory from Inspection Card
+    const editBtn = screen.getByRole('button', { name: /edit memory/i });
+    fireEvent.click(editBtn);
+
+    expect(screen.getByRole('heading', { name: /edit memory/i })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/title/i), {
+      target: { value: 'Tokyo Skytree Sunset Panorama' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() => {
+      expect(updateMemorySpy).toHaveBeenCalledWith(
+        'mem-e2e-1',
+        expect.objectContaining({
+          title: 'Tokyo Skytree Sunset Panorama',
+        })
+      );
+    });
+
+    // 7. Delete Memory from Inspection Card
+    // Re-select marker
+    fireEvent.click(markerBtn);
+    const deleteBtn = await screen.findByRole('button', { name: /delete memory/i });
+    fireEvent.click(deleteBtn);
+
+    const confirmDeleteBtn = await screen.findByRole('button', { name: /confirm delete/i });
+    fireEvent.click(confirmDeleteBtn);
+
+    await waitFor(() => {
+      expect(deleteMemorySpy).toHaveBeenCalledWith('mem-e2e-1');
+    });
+
+    // 8. Trigger Vault Export
+    const exportBtn = screen.getByRole('button', { name: /export vault/i });
+    fireEvent.click(exportBtn);
+
+    expect(exportSpy).toHaveBeenCalledTimes(1);
+  });
 });

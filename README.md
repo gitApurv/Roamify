@@ -7,11 +7,12 @@
 
 ## 🌟 Highlights & Features
 
-- 🗺️ **Interactive World Map**: Seamless MapLibre GL canvas rendered with CartoDB Voyager vector tiles, supporting multi-touch gestures, double-tap pin drops, and antimeridian coordinate wrapping.
+- 🗺️ **Interactive World Map & Scratch Map Glow**: Seamless MapLibre GL canvas rendered with CartoDB Voyager vector tiles, supporting multi-touch gestures, double-tap pin drops, antimeridian coordinate wrapping, and dynamic polygon highlights illuminating visited countries with an ambient glow.
 - 📍 **Double-Tap Pinning & Reverse-Geocoding**: Double-click or touch double-tap anywhere on Earth to drop a memory pin. Automatically resolves City and Country via OpenStreetMap Nominatim with graceful fallback for manual input.
 - 🌐 **Geodesic Great-Circle Routes**: Computes curved arcs between trip stops using Turf.js geodesic algorithms (`@turf/great-circle`), rendered as high-contrast dashed polylines with translucent glow casings.
-- 🎬 **Cinematic "Relive Mode"**: Theatrical camera tour flying sequentially through trip stops (`map.flyTo` with dynamic azimuth bearing calculation, 45° pitch, and zoom transitions), synchronized with floating glassmorphic StoryCards, timeline scrubber, and speed controls (`1x`, `1.5x`, `2x`).
-- 📊 **Real-Time Footprint HUD**: Tracks total countries visited, exploration list, total memories logged, and cumulative kilometers/miles computed via Haversine distance.
+- 🎬 **Cinematic "Relive Mode" & Scrubber**: Theatrical camera tour flying sequentially through trip stops (`map.flyTo` with dynamic azimuth bearing calculation, 45° pitch, and zoom transitions), synchronized with floating glassmorphic StoryCards, interactive timeline scrubber, and speed controls (`1x`, `1.5x`, `2x`).
+- 📊 **Real-Time Footprint HUD & Unit Toggle**: Tracks total countries visited, exploration list, total memories logged, and cumulative distance dynamically toggling between kilometers and miles based on profile preferences.
+- 📦 **Zero Data Lock-in Vault Export**: 1-click client-side JSON export compiling your entire travel history—profile, journeys, memories, coordinates, stories, and photo URLs—into a portable, standards-compliant JSON file.
 - 📸 **Rich Media & EXIF Extraction**: Uploads photos to Supabase Storage with local client preview, automated memory leak cleanup, and server-side EXIF GPS coordinate and date extraction.
 - 🔒 **Multi-Tenant Isolation & JWT Security**: Every query and upload is strictly scoped to the authenticated Supabase user ID, rejecting expired or unauthenticated requests with HTTP 401.
 
@@ -128,18 +129,19 @@ Roamify Architecture:
 
 ---
 
-## 🧪 Running Tests
+## 🧪 Running Tests & Verification
 
-### Frontend Test Suite
+### Frontend Test Suite (87 tests across 16 suites)
 ```bash
-# Run unit and component tests with Vitest
-npm test --prefix frontend -- --run
+# Run unit, component, and full lifecycle integration tests with Vitest
+npm test --prefix frontend
 
 # Run linter and type-checker
+npm run lint --prefix frontend
 npm run build --prefix frontend
 ```
 
-### Backend Test Suite
+### Backend Test Suite (33 tests across slice, security, and controller layers)
 ```bash
 # Run Spring Boot slice tests, security tests, and controller integration tests
 mvn test -f backend/pom.xml

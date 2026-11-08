@@ -10,6 +10,7 @@ import CreateTripModal from './components/Trip/CreateTripModal';
 import MemoryInspectionCard from './components/Memory/MemoryInspectionCard';
 import EditMemoryModal from './components/Memory/EditMemoryModal';
 import ProfileSettingsModal from './components/Profile/ProfileSettingsModal';
+import { exportVaultData } from './services/exportService';
 import apiClient, {
   CreateTripRequest,
   UpdateMemoryRequest,
@@ -300,6 +301,15 @@ export default function App() {
     }
   }, [userProfile?.preferredUnit]);
 
+  const handleExportVault = useCallback(() => {
+    exportVaultData({
+      profile: userProfile,
+      trips,
+      memories,
+      stats,
+    });
+  }, [userProfile, trips, memories, stats]);
+
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-slate-950 font-sans text-slate-100 antialiased">
       {/* Shell Navbar */}
@@ -309,6 +319,7 @@ export default function App() {
         onSelectTrip={handleSelectTrip}
         onNewTrip={handleNewTrip}
         onRelive={handleStartRelive}
+        onExportVault={handleExportVault}
         apiStatus={apiStatus}
         userProfile={userProfile}
         user={user}

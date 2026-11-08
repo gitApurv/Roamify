@@ -385,4 +385,44 @@ describe('App Component', () => {
       expect(screen.queryByRole('heading', { name: /profile settings/i })).not.toBeInTheDocument();
     });
   });
+
+  it('triggers exportVaultData when Export Vault button is clicked in Navbar', async () => {
+    vi.spyOn(apiClient, 'getHealth').mockResolvedValue({ status: 'UP' });
+    vi.spyOn(apiClient, 'getTrips').mockResolvedValue([]);
+    vi.spyOn(apiClient, 'getMemories').mockResolvedValue([]);
+    vi.spyOn(apiClient, 'getFootprintStats').mockResolvedValue({
+      countriesVisitedCount: 0,
+      countries: [],
+      totalDistanceKm: 0,
+      totalDistanceMiles: 0,
+      totalTrips: 0,
+      totalMemories: 0,
+    });
+
+    const exportService = await import('./services/exportService');
+    const exportSpy = vi.spyOn(exportService, 'exportVaultData').mockReturnValue({
+      version: '1.0',
+      generator: 'Roamify Travel Vault',
+      exportedAt: '2026-11-08T12:00:00Z',
+      user: null,
+      trips: [],
+      memories: [],
+      stats: null,
+    });
+
+    const { fireEvent } = await import('@testing-library/react');
+    render(<App />);
+
+    const exportBtn = await screen.findByRole('button', { name: /export vault/i });
+    expect(exportBtn).toBeInTheDocument();
+    fireEvent.click(exportBtn);
+
+    expect(exportSpy).toHaveBeenCalledTimes(1);
+    expect(exportSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        trips: [],
+        memories: [],
+      })
+    );
+  });
 });

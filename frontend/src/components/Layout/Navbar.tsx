@@ -1,5 +1,5 @@
 import React from 'react';
-import { Compass, Plus, MapPin, User, ChevronDown, Play, LogIn, LogOut } from 'lucide-react';
+import { Compass, Plus, MapPin, User, ChevronDown, Play, LogIn, LogOut, Download } from 'lucide-react';
 import { Trip, UserProfile } from '../../types';
 
 export interface NavbarProps {
@@ -8,6 +8,7 @@ export interface NavbarProps {
   onSelectTrip?: (tripId: string | null) => void;
   onNewTrip?: () => void;
   onRelive?: () => void;
+  onExportVault?: () => void;
   apiStatus?: 'Connected' | 'Offline' | 'Checking';
   userProfile?: UserProfile | null;
   user?: { email?: string; id?: string; user_metadata?: { full_name?: string } } | null;
@@ -22,6 +23,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onSelectTrip,
   onNewTrip,
   onRelive,
+  onExportVault,
   apiStatus = 'Checking',
   userProfile = null,
   user = null,
@@ -114,6 +116,19 @@ export const Navbar: React.FC<NavbarProps> = ({
           <Plus className="h-3.5 w-3.5" />
           <span>New Journey</span>
         </button>
+
+        {/* Export Vault Button */}
+        {onExportVault && (
+          <button
+            onClick={onExportVault}
+            aria-label="Export Vault"
+            title="Export your travel data as JSON (Zero Lock-in)"
+            className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-slate-300 shadow-sm transition hover:border-slate-600 hover:bg-slate-700 hover:text-white active:scale-95"
+          >
+            <Download className="h-3.5 w-3.5 text-sky-400" />
+            <span className="hidden sm:inline">Export Vault</span>
+          </button>
+        )}
 
         {/* Auth State: Log In vs User Profile + Sign Out */}
         {!user ? (

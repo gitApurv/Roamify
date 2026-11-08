@@ -111,4 +111,14 @@ describe('Navbar Component', () => {
     fireEvent.click(profileBtn);
     expect(onOpenProfile).toHaveBeenCalledTimes(1);
   });
+
+  it('triggers onExportVault when clicking Export Vault button', () => {
+    const onExportVault = vi.fn();
+    render(<Navbar onExportVault={onExportVault} />);
+
+    const exportBtn = screen.getByRole('button', { name: /export vault/i });
+    expect(exportBtn).toBeInTheDocument();
+    fireEvent.click(exportBtn);
+    expect(onExportVault).toHaveBeenCalledTimes(1);
+  });
 });

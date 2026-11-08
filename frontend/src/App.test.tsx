@@ -174,6 +174,19 @@ describe('App Component', () => {
     expect(screen.getByRole('heading', { name: 'Venice Canals' })).toBeInTheDocument();
     expect(screen.getByText(/gondola ride through silent waterways/i)).toBeInTheDocument();
 
+    // Pause playback at final stop
+    const pauseBtn = screen.getByRole('button', { name: /pause/i });
+    expect(pauseBtn).toBeInTheDocument();
+    fireEvent.click(pauseBtn);
+
+    // Now on last stop and paused. Click Play again
+    const playAgainBtn = screen.getByRole('button', { name: /play again/i });
+    expect(playAgainBtn).toBeInTheDocument();
+    fireEvent.click(playAgainBtn);
+
+    // Should rewind back to Stop 1 (Florence Duomo)
+    expect(screen.getByRole('heading', { name: 'Florence Duomo' })).toBeInTheDocument();
+
     // Click exit relive button
     fireEvent.click(screen.getByRole('button', { name: /exit relive/i }));
 

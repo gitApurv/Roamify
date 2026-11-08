@@ -183,8 +183,13 @@ export default function App() {
   }, []);
 
   const handleToggleRelivePlay = useCallback(() => {
-    setIsRelivePlaying((prev) => !prev);
-  }, []);
+    if (!isRelivePlaying && reliveIndex >= reliveStops.length - 1) {
+      setReliveIndex(0);
+      setIsRelivePlaying(true);
+    } else {
+      setIsRelivePlaying((prev) => !prev);
+    }
+  }, [isRelivePlaying, reliveIndex, reliveStops.length]);
 
   const handleSelectTrip = useCallback(async (tripId: string | null) => {
     setSelectedTripId(tripId);

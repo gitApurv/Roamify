@@ -164,7 +164,18 @@ class ApiClient {
   }
 
   public async getFootprintStats(): Promise<FootprintStats> {
-    return this.request<FootprintStats>('/stats/footprint');
+    const raw = await this.request<any>('/stats/footprint');
+    const countryList = raw?.countries ?? raw?.distinctCountries ?? [];
+    const count =
+      raw?.countriesVisitedCount ?? raw?.countriesCount ?? (Array.isArray(countryList) ? countryList.length : 0);
+    return {
+      countriesVisitedCount: count,
+      countries: countryList,
+      totalDistanceKm: raw?.totalDistanceKm ?? 0,
+      totalDistanceMiles: raw?.totalDistanceMiles ?? 0,
+      totalTrips: raw?.totalTrips ?? 0,
+      totalMemories: raw?.totalMemories ?? 0,
+    };
   }
 }
 

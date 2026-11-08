@@ -138,4 +138,28 @@ describe('ApiClient', () => {
       })
     );
   });
+
+  it('normalizes footprint stats whether backend uses countriesCount or countriesVisitedCount', async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        totalMemories: 2,
+        totalTrips: 1,
+        countriesCount: 1,
+        distinctCountries: ['India'],
+        totalDistanceKm: 99.0,
+        totalDistanceMiles: 61.52,
+      }),
+    });
+    globalThis.fetch = mockFetch;
+
+    const stats = await apiClient.getFootprintStats();
+
+    expect(stats.countriesVisitedCount).toBe(1);
+    expect(stats.countries).toEqual(['India']);
+    expect(stats.totalMemories).toBe(2);
+    expect(stats.totalTrips).toBe(1);
+    expect(stats.totalDistanceKm).toBe(99.0);
+  });
 });

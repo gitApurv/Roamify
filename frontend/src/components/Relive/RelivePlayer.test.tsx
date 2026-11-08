@@ -118,6 +118,25 @@ describe('RelivePlayer Component', () => {
     expect(onTogglePlay).toHaveBeenCalledTimes(1);
   });
 
+  it('renders "Play again" aria-label when paused on the last stop', () => {
+    const onTogglePlay = vi.fn();
+    render(
+      <RelivePlayer
+        stops={mockStops}
+        currentIndex={mockStops.length - 1}
+        onStopChange={vi.fn()}
+        isPlaying={false}
+        onTogglePlay={onTogglePlay}
+        onClose={vi.fn()}
+      />
+    );
+
+    const playAgainBtn = screen.getByRole('button', { name: /play again/i });
+    expect(playAgainBtn).toBeInTheDocument();
+    fireEvent.click(playAgainBtn);
+    expect(onTogglePlay).toHaveBeenCalledTimes(1);
+  });
+
   it('handles empty stops gracefully with guidance message', () => {
     render(
       <RelivePlayer

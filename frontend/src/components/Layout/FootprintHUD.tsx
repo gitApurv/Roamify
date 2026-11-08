@@ -41,7 +41,10 @@ export const FootprintHUD: React.FC<FootprintHUDProps> = ({
     );
   }
 
-  const countriesCount = stats?.countriesVisitedCount ?? 0;
+  const countriesCount =
+    stats?.countriesVisitedCount ??
+    (stats as any)?.countriesCount ??
+    (Array.isArray(stats?.countries) ? stats.countries.length : 0);
   const distance = showMiles
     ? `${(stats?.totalDistanceMiles ?? 0).toLocaleString(undefined, { maximumFractionDigits: 1 })} mi`
     : `${(stats?.totalDistanceKm ?? 0).toLocaleString(undefined, { maximumFractionDigits: 1 })} km`;

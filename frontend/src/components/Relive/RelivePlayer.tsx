@@ -1,5 +1,5 @@
 import React from 'react';
-import { Play, Pause, SkipBack, SkipForward, X, Gauge, Compass } from 'lucide-react';
+import { Play, Pause, SkipBack, SkipForward, X, Gauge, Compass, RotateCcw } from 'lucide-react';
 import { Memory } from '../../types';
 import StoryCard from './StoryCard';
 
@@ -97,11 +97,14 @@ export const RelivePlayer: React.FC<RelivePlayerProps> = ({
             type="button"
             onClick={onTogglePlay}
             disabled={stops.length <= 1}
-            aria-label={isPlaying ? 'Pause' : 'Play'}
+            aria-label={isPlaying ? 'Pause' : isLastStop ? 'Play again' : 'Play'}
+            title={isPlaying ? 'Pause playback' : isLastStop ? 'Play trip again from start' : 'Start playback'}
             className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white shadow-lg shadow-sky-500/30 transition-all hover:from-sky-400 hover:to-indigo-500 active:scale-95 disabled:opacity-50"
           >
             {isPlaying ? (
               <Pause className="h-5 w-5 fill-current" />
+            ) : isLastStop ? (
+              <RotateCcw className="h-5 w-5" />
             ) : (
               <Play className="h-5 w-5 fill-current pl-0.5" />
             )}

@@ -30,6 +30,7 @@ supabase:
   service-role-key: ${SUPABASE_SERVICE_ROLE_KEY:eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...}
   storage-bucket: ${SUPABASE_STORAGE_BUCKET:photos}
   jwt-secret: ${SUPABASE_JWT_SECRET:super-secret-jwt-token-with-minimum-256-bits-length}
+  jwk-set-uri: ${SUPABASE_JWK_SET_URI:}
 
 server:
   port: 8080

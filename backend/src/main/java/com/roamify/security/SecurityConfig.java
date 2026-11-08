@@ -11,6 +11,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -22,8 +23,14 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @EnableWebSecurity
 public class SecurityConfig {
 
-    @Value("${supabase.jwt-secret}")
+    @Value("${supabase.jwt-secret:}")
     private String jwtSecret;
+
+    @Value("${supabase.jwk-set-uri:}")
+    private String jwkSetUri;
+
+    @Value("${supabase.url:}")
+    private String supabaseUrl;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -44,6 +51,22 @@ public class SecurityConfig {
 
     @Bean
     public JwtDecoder jwtDecoder() {
+        String resolvedJwkSetUri = null;
+        if (jwkSetUri != null && !jwkSetUri.isBlank()) {
+            resolvedJwkSetUri = jwkSetUri.trim();
+        } else if (supabaseUrl != null && !supabaseUrl.isBlank() && !supabaseUrl.contains("mock-supabase.test") && !supabaseUrl.contains("xyzcompany.supabase.co")) {
+            resolvedJwkSetUri = supabaseUrl.replaceAll("/+$", "") + "/auth/v1/.well-known/jwks.json";
+        }
+
+        if (resolvedJwkSetUri != null) {
+            return NimbusJwtDecoder.withJwkSetUri(resolvedJwkSetUri)
+                .jwsAlgorithms(algs -> {
+                    algs.add(SignatureAlgorithm.ES256);
+                    algs.add(SignatureAlgorithm.RS256);
+                })
+                .build();
+        }
+
         SecretKeySpec secretKey = new SecretKeySpec(jwtSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
         return NimbusJwtDecoder.withSecretKey(secretKey).build();
     }

@@ -32,6 +32,9 @@ export function createMarkerElement(
   container.className = 'group relative flex flex-col items-center cursor-pointer select-none';
   container.setAttribute('data-memory-id', memory.id);
   container.setAttribute('title', memory.title);
+  container.setAttribute('role', 'button');
+  container.setAttribute('aria-label', `Select memory ${memory.title}`);
+  container.setAttribute('tabindex', '0');
 
   const isTripStop = Boolean(memory.tripId);
   const badgeColor = isTripStop

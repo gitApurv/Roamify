@@ -7,10 +7,12 @@ import CaptureMemoryModal, { MemoryFormData } from './components/Memory/CaptureM
 import RelivePlayer from './components/Relive/RelivePlayer';
 import AuthModal from './components/Auth/AuthModal';
 import CreateTripModal from './components/Trip/CreateTripModal';
-import apiClient, { CreateTripRequest } from './services/apiClient';
+import MemoryInspectionCard from './components/Memory/MemoryInspectionCard';
+import EditMemoryModal from './components/Memory/EditMemoryModal';
+import apiClient, { CreateTripRequest, UpdateMemoryRequest } from './services/apiClient';
 import { supabase, signOut as supabaseSignOut } from './services/supabaseClient';
 import { Coordinates, FootprintStats, Memory, Trip, UserProfile } from './types';
-import { Sparkles, MapPin, X, Calendar } from 'lucide-react';
+import { Sparkles, MapPin } from 'lucide-react';
 
 export default function App() {
   const [trips, setTrips] = useState<Trip[]>([]);
@@ -31,6 +33,9 @@ export default function App() {
 
   // Trip Creation Modal State
   const [isTripModalOpen, setIsTripModalOpen] = useState(false);
+
+  // Edit Memory Modal State
+  const [editingMemory, setEditingMemory] = useState<Memory | null>(null);
 
   // Relive Cinematic Playback State
   const [isReliveActive, setIsReliveActive] = useState(false);
@@ -237,6 +242,40 @@ export default function App() {
     setSelectedTripId(created.id);
   }, []);
 
+  const handleDeleteMemory = useCallback(
+    async (memoryId: string) => {
+      await apiClient.deleteMemory(memoryId);
+      setSelectedMemory(null);
+      try {
+        const updatedMemories = await apiClient.getMemories(selectedTripId || undefined);
+        setMemories(updatedMemories);
+      } catch {
+        setMemories((prev) => prev.filter((m) => m.id !== memoryId));
+      }
+      try {
+        const updatedStats = await apiClient.getFootprintStats();
+        setStats(updatedStats);
+      } catch {
+        // Handled silently
+      }
+    },
+    [selectedTripId]
+  );
+
+  const handleSaveEditMemory = useCallback(
+    async (memoryId: string, updatedData: UpdateMemoryRequest) => {
+      const updated = await apiClient.updateMemory(memoryId, updatedData);
+      setSelectedMemory(updated);
+      try {
+        const updatedMemories = await apiClient.getMemories(selectedTripId || undefined);
+        setMemories(updatedMemories);
+      } catch {
+        setMemories((prev) => prev.map((m) => (m.id === memoryId ? updated : m)));
+      }
+    },
+    [selectedTripId]
+  );
+
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-slate-950 font-sans text-slate-100 antialiased">
       {/* Shell Navbar */}
@@ -276,58 +315,13 @@ export default function App() {
         {/* Selected Memory Inspection Card (Top Right Overlay, hidden in Relive Mode) */}
         {!isReliveActive && selectedMemory && (
           <div className="animate-in fade-in slide-in-from-top-4 pointer-events-none absolute right-4 top-4 z-20 w-80 max-w-[calc(100vw-2rem)]">
-            <div className="pointer-events-auto overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-900/95 shadow-2xl backdrop-blur-xl">
-              {selectedMemory.photos.length > 0 ? (
-                <div className="relative h-40 w-full overflow-hidden bg-slate-950">
-                  <img
-                    src={selectedMemory.photos[0].publicUrl}
-                    alt={selectedMemory.title}
-                    className="h-full w-full object-cover"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setSelectedMemory(null)}
-                    aria-label="Close card"
-                    className="absolute right-2 top-2 rounded-full bg-slate-900/80 p-1.5 text-slate-300 backdrop-blur-md hover:bg-slate-900 hover:text-white"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              ) : (
-                <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-sky-400">
-                    <MapPin className="h-3.5 w-3.5" />
-                    <span>Memory Details</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedMemory(null)}
-                    aria-label="Close card"
-                    className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-200"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              )}
-
-              <div className="space-y-2 p-4">
-                <h3 className="text-sm font-semibold text-white">{selectedMemory.title}</h3>
-                {selectedMemory.locationName && (
-                  <p className="flex items-center gap-1.5 text-xs text-slate-400">
-                    <MapPin className="h-3 w-3 shrink-0 text-sky-400" />
-                    <span className="truncate">{selectedMemory.locationName}</span>
-                  </p>
-                )}
-                <p className="flex items-center gap-1.5 text-[11px] text-slate-400">
-                  <Calendar className="h-3 w-3 shrink-0" />
-                  <span>{new Date(selectedMemory.visitedAt).toLocaleDateString()}</span>
-                </p>
-                {selectedMemory.story && (
-                  <p className="line-clamp-3 border-t border-slate-800/80 pt-1 text-xs leading-relaxed text-slate-300">
-                    {selectedMemory.story}
-                  </p>
-                )}
-              </div>
+            <div className="pointer-events-auto">
+              <MemoryInspectionCard
+                memory={selectedMemory}
+                onClose={() => setSelectedMemory(null)}
+                onEdit={(mem) => setEditingMemory(mem)}
+                onDelete={handleDeleteMemory}
+              />
             </div>
           </div>
         )}
@@ -394,6 +388,15 @@ export default function App() {
           isOpen={isTripModalOpen}
           onClose={() => setIsTripModalOpen(false)}
           onSubmit={handleCreateTrip}
+        />
+
+        {/* Edit Memory Modal */}
+        <EditMemoryModal
+          key={editingMemory?.id}
+          isOpen={Boolean(editingMemory)}
+          memory={editingMemory}
+          onClose={() => setEditingMemory(null)}
+          onSave={handleSaveEditMemory}
         />
       </main>
     </div>

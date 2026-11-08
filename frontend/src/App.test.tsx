@@ -4,15 +4,15 @@ import App from './App';
 import apiClient from './services/apiClient';
 
 vi.mock('maplibre-gl', () => {
-  const mockMarkerInstance = {
-    setLngLat: vi.fn().mockReturnThis(),
-    addTo: vi.fn().mockReturnThis(),
-    remove: vi.fn(),
-  };
+  let currentContainer: HTMLElement | null = null;
 
   const mockMapInstance = {
-    on: vi.fn(),
-    once: vi.fn(),
+    on: vi.fn((event: string, handler: (e?: any) => void) => {
+      if (event === 'load') handler({});
+    }),
+    once: vi.fn((event: string, handler: (e?: any) => void) => {
+      if (event === 'load') handler({});
+    }),
     off: vi.fn(),
     remove: vi.fn(),
     addControl: vi.fn(),
@@ -29,15 +29,40 @@ vi.mock('maplibre-gl', () => {
     removeSource: vi.fn(),
   };
 
+  const createMarker = (options?: { element?: HTMLElement }) => {
+    const instance = {
+      setLngLat: vi.fn().mockReturnThis(),
+      addTo: vi.fn(() => {
+        if (options?.element && currentContainer) {
+          currentContainer.appendChild(options.element);
+        }
+        return instance;
+      }),
+      remove: vi.fn(() => {
+        if (options?.element?.parentNode) {
+          options.element.parentNode.removeChild(options.element);
+        }
+      }),
+    };
+    return instance;
+  };
+
+  const MapConstructor = vi.fn((opts?: { container: HTMLElement }) => {
+    if (opts?.container) {
+      currentContainer = opts.container;
+    }
+    return mockMapInstance;
+  });
+
   return {
     default: {
-      Map: vi.fn(() => mockMapInstance),
+      Map: MapConstructor,
       NavigationControl: vi.fn(),
-      Marker: vi.fn(() => mockMarkerInstance),
+      Marker: vi.fn(createMarker),
     },
-    Map: vi.fn(() => mockMapInstance),
+    Map: MapConstructor,
     NavigationControl: vi.fn(),
-    Marker: vi.fn(() => mockMarkerInstance),
+    Marker: vi.fn(createMarker),
   };
 });
 
@@ -215,6 +240,76 @@ describe('App Component', () => {
       expect(
         screen.queryByRole('heading', { name: /create new journey/i })
       ).not.toBeInTheDocument();
+    });
+  });
+
+  it('deletes selected memory and updates state', async () => {
+    vi.spyOn(apiClient, 'getHealth').mockResolvedValue({ status: 'UP' });
+    vi.spyOn(apiClient, 'getTrips').mockResolvedValue([]);
+    const deleteMemorySpy = vi.spyOn(apiClient, 'deleteMemory').mockResolvedValue(undefined);
+    vi.spyOn(apiClient, 'getFootprintStats').mockResolvedValue({
+      countriesVisitedCount: 1,
+      countries: ['Japan'],
+      totalDistanceKm: 100,
+      totalDistanceMiles: 62.1,
+      totalTrips: 1,
+      totalMemories: 1,
+    });
+    vi.spyOn(apiClient, 'getProfile').mockResolvedValue({
+      id: 'u-1',
+      email: 'alex@example.com',
+      fullName: 'Alex',
+      preferredCurrency: 'USD',
+      createdAt: '2026-01-01T00:00:00Z',
+      updatedAt: '2026-01-01T00:00:00Z',
+    });
+
+    const mockMemory = {
+      id: 'mem-delete-1',
+      userId: 'u-1',
+      title: 'Tokyo Skytree Visit',
+      story: 'Panoramic view over Tokyo metropolis.',
+      latitude: 35.7101,
+      longitude: 139.8107,
+      locationName: 'Tokyo, Japan',
+      country: 'Japan',
+      visitedAt: '2026-06-01T12:00:00Z',
+      sequenceOrder: 1,
+      photos: [],
+      createdAt: '2026-06-01T12:00:00Z',
+      updatedAt: '2026-06-01T12:00:00Z',
+    };
+
+    vi.spyOn(apiClient, 'getMemories').mockResolvedValue([mockMemory]);
+
+    const { fireEvent } = await import('@testing-library/react');
+    render(<App />);
+
+    // Trigger select memory via WorldMap mock or wait for load
+    await waitFor(() => {
+      expect(screen.getByTestId('world-map-container')).toBeInTheDocument();
+    });
+
+    // Directly click the map marker button to select the memory
+    const markerBtn = await screen.findByRole('button', {
+      name: /select memory tokyo skytree visit/i,
+    });
+    fireEvent.click(markerBtn);
+
+    // The MemoryInspectionCard should be visible
+    expect(screen.getByText('Tokyo Skytree Visit')).toBeInTheDocument();
+
+    // Click Delete memory
+    const deleteBtn = screen.getByRole('button', { name: /delete memory/i });
+    fireEvent.click(deleteBtn);
+
+    // Click Confirm Delete
+    const confirmBtn = screen.getByRole('button', { name: /confirm delete/i });
+    fireEvent.click(confirmBtn);
+
+    await waitFor(() => {
+      expect(deleteMemorySpy).toHaveBeenCalledWith('mem-delete-1');
+      expect(screen.queryByText('Tokyo Skytree Visit')).not.toBeInTheDocument();
     });
   });
 });

@@ -179,8 +179,3 @@ mvn spotless:check -f backend/pom.xml
 3. **Relive Mode with Fewer than 2 Stops**: Triggering Relive mode on an empty trip displays a friendly guidance banner; a single-stop trip centers the camera at 45° pitch and displays the StoryCard with Next/Prev disabled, preventing camera loop crashes.
 4. **Photo Size & Format Constraints**: Uploads are restricted to valid image MIME types and capped at 10MB per file with client-side validation and Spring Boot multipart limits.
 5. **Zero Memory Leaks**: Generated object URLs (`URL.createObjectURL`) for photo previews are revoked upon replacement, modal closure, or unmount.
-
----
-
-## 📄 License
-This project is licensed under the MIT License.
